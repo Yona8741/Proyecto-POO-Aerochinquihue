@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, time
 from modelo.sistema import SistemaAeroChinquihue
 from modelo.vuelo import Vuelo
 from modelo.destino import Destino
@@ -21,3 +21,21 @@ class ControladorVuelos:
         return self.sistema.buscar_avion(matricula)
     def registrar_vuelo(self, vuelo: Vuelo) -> bool:
         return self.sistema.registrar_vuelo(vuelo)
+    def actualizar_vuelo(self, codigo: str, fecha: date, hora: time) -> bool:
+        return self.sistema.actualizar_vuelo(codigo, fecha, hora)
+    def eliminar_vuelo(self, codigo: str) -> bool:
+        return self.sistema.eliminar_vuelo(codigo)
+    def registrar_destino(self, destino: Destino) -> bool:
+        return self.sistema.registrar_destino(destino)
+    def actualizar_destino(self, nombre: str, precio_pasaje_clp: int, precio_encomienda_kg_clp: int) -> bool:
+        return self.sistema.actualizar_destino( nombre, precio_pasaje_clp, precio_encomienda_kg_clp)
+    def eliminar_destino(self, nombre: str) -> bool:
+        return self.sistema.eliminar_destino(nombre)
+    def registrar_avion(self, avion: Avion) -> bool:
+        return self.sistema.registrar_avion(avion)
+    def actualizar_avion(self, matricula: str, nuevo_avion: Avion) -> bool:
+        return self.sistema.actualizar_avion(matricula, nuevo_avion)
+    def eliminar_avion(self, matricula: str) -> bool:
+        return self.sistema.eliminar_avion(matricula)
+
+

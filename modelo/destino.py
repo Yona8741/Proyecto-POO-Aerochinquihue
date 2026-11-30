@@ -1,4 +1,5 @@
 from decimal import Decimal, ROUND_HALF_UP
+
 #Representa un destino y las tarifas
 class Destino:
     def __init__(
@@ -45,3 +46,10 @@ class Destino:
             raise ValueError("El peso debe ser positivo y finito.")
         costo = peso_kg * self.__precio_encomienda_kg_clp
         return int(costo.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    def actualizar_tarifas( self, precio_pasaje_clp: int, precio_encomienda_kg_clp: int) -> None:
+        if precio_pasaje_clp <= 0:
+            raise ValueError("El precio del pasaje debe ser positivo.")
+        if precio_encomienda_kg_clp <= 0:
+            raise ValueError("La tarifa de encomienda debe ser positiva.")
+        self.__precio_pasaje_clp = precio_pasaje_clp
+        self.__precio_encomienda_kg_clp = precio_encomienda_kg_clp

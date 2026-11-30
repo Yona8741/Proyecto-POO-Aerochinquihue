@@ -106,3 +106,5 @@ class Vuelo:
         raise NotImplementedError("La gestión de reservas aún no está implementada.")
     def obtener_reservas(self) -> list[object]:
         return self.__reservas.copy()
+    def registrar_destino(self, destino: Destino) -> bool:
+        return self.sistema.registrar_destino(destino)
