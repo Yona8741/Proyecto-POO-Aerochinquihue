@@ -66,10 +66,14 @@ class Vuelo:
         return self.__extraordinario
 
 #disponibilidad de pasajeros
+
+    def acepta_reservas(self) -> bool:
+        return self.__estado in (EstadoVuelo.PROGRAMADO, EstadoVuelo.REPROGRAMADO)
     def asientos_disponibles(self) -> int:
-        """Retorna los asientos disponibles antes de gestionar reservas."""
         return self.__avion.obtener_capacidad_pasajeros()
     def asiento_disponible(self, asiento: str) -> bool:
+        if not self.acepta_reservas():
+            return False
         if not asiento.isascii() or not asiento.isdigit():
             return False
         numero = int(asiento)
@@ -77,17 +81,16 @@ class Vuelo:
 
 #Métodos disponibilidad de carga
     def carga_disponible_kg(self) -> Decimal:
-        """Retorna la capacidad de carga disponible antes de las reservas."""
         return self.__avion.obtener_capacidad_carga_kg()
     def admite_encomienda(self, peso_kg: Decimal) -> bool:
-        """Comprueba si existe capacidad para una encomienda."""
+        if not self.acepta_reservas():
+            return False
         if not peso_kg.is_finite() or peso_kg <= 0:
             return False
         return peso_kg <= self.carga_disponible_kg()
 
 #Gestión de vuelos
     def reprogramar(self, fecha: date, hora: time) -> None:
-        """Modifica la fecha y hora de un vuelo."""
         if not isinstance(fecha, date):
             raise TypeError("La fecha debe ser de tipo date.")
         if not isinstance(hora, time):
@@ -101,3 +104,5 @@ class Vuelo:
         self.__estado = EstadoVuelo.REPROGRAMADO
     def agregar_reserva(self, reserva: object) -> bool:
         raise NotImplementedError("La gestión de reservas aún no está implementada.")
+    def obtener_reservas(self) -> list[object]:
+        return self.__reservas.copy()

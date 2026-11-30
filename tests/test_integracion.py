@@ -3,6 +3,8 @@ from datos.datos_iniciales import crear_datos_iniciales
 from modelo.sistema import SistemaAeroChinquihue
 from modelo.vuelo import Vuelo
 from controlador.controlador_vuelos import ControladorVuelos
+from modelo.estado_vuelo import EstadoVuelo
+from decimal import Decimal
 
 def test_consultar_destinos():
     destinos, aviones, vuelos = crear_datos_iniciales()
@@ -80,3 +82,34 @@ def test_buscar_avion():
 
     assert controlador.buscar_avion("CC-DEF") is aviones[1]
     assert controlador.buscar_avion("INEXISTENTE") is None
+
+def test_obtener_reservas():
+    destinos, aviones, vuelos = crear_datos_iniciales()
+    vuelo = vuelos[0]
+    assert vuelo.obtener_reservas() == []
+    reservas = vuelo.obtener_reservas()
+    reservas.append("Prueba")
+    assert vuelo.obtener_reservas() == []
+
+
+def test_acepta_reservas():
+    destinos, aviones, vuelos = crear_datos_iniciales()
+
+    for estado in EstadoVuelo:
+        vuelo = Vuelo(
+            "TEST-002",
+            destinos[0],
+            aviones[0],
+            date.today(),
+            time(12, 0),
+            estado
+        )
+
+        permitido = estado in (
+            EstadoVuelo.PROGRAMADO,
+            EstadoVuelo.REPROGRAMADO
+        )
+
+        assert vuelo.acepta_reservas() is permitido
+        assert vuelo.asiento_disponible("1") is permitido
+        assert vuelo.admite_encomienda(Decimal("1")) is permitido
