@@ -1,0 +1,61 @@
+/*Estructura principal*/
+QWidget#encabezado
+    {background-color: #142238;}
+QWidget#menu_lateral
+    {background-color: #1E293B;}
+QWidget#area_contenido
+    {background-color: #F1F5F9;}
+
+/*Encabezado*/
+QLabel#titulo_encabezado
+    {color: white; font-size: 24px; font-weight: bold;}
+QLabel#subtitulo_encabezado
+    {color: #CBD5E1; font-size: 14px;}
+
+/*Menu lateral*/
+QLabel#titulo_menu
+    {color: #94A3B8; font-size: 12px; font-weight: bold;}
+QPushButton#boton_menu
+    {background-color: transparent; color: white; border: none; border-radius: 6px; text-align: left; padding-left: 15px; font-size: 14px;}
+QPushButton#boton_menu:hover
+    {background-color: #334155;}
+QPushButton#boton_menu:pressed
+    {background-color: #475569;}
+QPushButton#boton_menu:checked
+    {background-color: #334155; font-weight: bold;}
+
+/*Titulos y subtitulos*/
+QLabel#titulo_pagina
+    {color: #142238; font-size: 28px; font-weight: bold;}
+QLabel#subtitulo_pagina
+    {color: #64748B; font-size: 15px;}
+QLabel#titulo_seccion
+    {color: #142238; font-size: 20px; font-weight: bold;}
+
+/*Tarjetas de información*/
+QFrame#tarjeta
+    {background-color: white; border: 1px solid #E2E8F0; border-radius: 10px;}
+QLabel#titulo_tarjeta
+    {color: #64748B; font-size: 16px;}
+QLabel#cantidad_tarjeta
+    {color: #142238; font-size: 36px; font-weight: bold;}
+
+/*Tablas*/
+QTableWidget#tabla_vuelos, QTableWidget#tabla_destinos, QTableWidget#tabla_aviones
+    {background-color: white; alternate-background-color: #F8FAFC; color: #142238; border: 1px solid #E2E8F0; border-radius: 8px; gridline-color: #E2E8F0; selection-background-color: #DBEAFE; selection-color: #142238;}
+QHeaderView::section
+    {background-color: #E2E8F0; color: #142238; padding: 10px; border: none; font-weight: bold;}
+
+/*Botones de gestión*/
+QPushButton#boton_registrar
+    {background-color: #2563EB; color: white; border: none; border-radius: 6px; padding: 12px 22px; font-weight: bold;}
+QPushButton#boton_registrar:hover
+    {background-color: #1D4ED8;}
+QPushButton#boton_actualizar
+    {background-color: #475569; color: white; border: none; border-radius: 6px; padding: 12px 22px; font-weight: bold;}
+QPushButton#boton_actualizar:hover
+    {background-color: #334155;}
+QPushButton#boton_eliminar
+    {background-color: #DC2626; color: white; border: none; border-radius: 6px; padding: 12px 22px; font-weight: bold;}
+QPushButton#boton_eliminar:hover
+    {background-color: #B91C1C;}
