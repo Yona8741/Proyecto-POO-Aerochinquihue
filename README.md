@@ -1,12 +1,127 @@
+
 # Proyecto-POO-Aerochinquihue
-Sistema de gestión Aerochinquihue
+Sistema de gestión de operaciones aéreas AeroChinquihue, desarrollado para la asignatura de Programación Orientada a Objetos de Ingeniería Civil en Informática de la Universidad de Los Lagos.
+
 ## Integrantes
 - Jonathan Paredes
 - Vicente Aguero
 - Benjamin Gonzalez
+
+## Tecnologías utilizadas
+- Python 3.12
+- PySide6
+- Pytest
+- Pytest-Qt
+- Qt Style Sheets (QSS)
+- Git y GitHub
+
+## Arquitectura del sistema
+El proyecto utiliza la arquitectura Modelo-Vista-Controlador (MVC).
+
+- Modelo: entidades, atributos, validaciones y lógica de negocio.
+- Vista: interfaces gráficas e interacción con el usuario.
+- Controlador: comunicación entre el modelo y la vista.
+- Datos: inicialización de los datos del sistema.
+- Tests: pruebas automatizadas del funcionamiento.
+
+## Programación Orientada a Objetos
+El sistema aplica los siguientes principios:
+
+- Abstracción
+- Encapsulamiento
+- Herencia
+- Polimorfismo
+- Composición y asociación entre objetos
+
+## Estructura del proyecto
+    Proyecto-POO-Aerochinquihue/
+    ├── controlador/
+    ├── datos/
+    ├── modelo/
+    ├── tests/
+    ├── vista/
+    ├── .gitignore
+    ├── main.py
+    ├── README.md
+    └── requirements.txt
+
+## Instalación
+Se recomienda utilizar Python 3.12.
+
+Instalar las dependencias desde la raíz del proyecto:
+
+    python -m pip install -r requirements.txt
+
+## Ejecución
+Para iniciar la aplicación gráfica:
+
+    python main.py
+
 ## Avance 1
-- Implementación del modelo aéreo
-- Creación de destinos, aeronaves y vuelos
-- Integración de la arquitectura MVC
-- Consulta de vuelos y destinos por consola
-- Pruebas de integración
+- Implementación del modelo aéreo.
+- Creación de destinos, aeronaves y vuelos.
+- Integración de la arquitectura MVC.
+- Consulta de vuelos y destinos por consola.
+- Pruebas de integración.
+
+## Avance 2
+
+### Operaciones aéreas
+- Registro, consulta, reprogramación y eliminación de vuelos.
+- Registro, consulta, actualización y eliminación de destinos.
+- Registro, consulta, actualización y eliminación de aeronaves.
+- Validación de identificadores duplicados.
+- Validación de dependencias entre entidades.
+- Gestión de estados de vuelos.
+
+### Interfaz gráfica
+- Ventana principal desarrollada con PySide6.
+- Menú lateral y sistema de navegación.
+- Panel principal con resumen de operaciones.
+- Tablas de vuelos, destinos y aeronaves.
+- Formularios de registro y actualización.
+- Confirmaciones de eliminación.
+- Mensajes de información y advertencia.
+- Estilos gráficos centralizados en estilos.qss.
+
+### Búsqueda y filtrado
+- Filtro de vuelos por fecha.
+- Búsqueda de vuelos por código o destino.
+- Búsqueda de destinos por nombre o aeródromo.
+- Búsqueda de aeronaves por matrícula o modelo.
+- Normalización de tildes, mayúsculas y espacios.
+- Contadores dinámicos de resultados.
+
+## Pruebas automatizadas
+El módulo aéreo cuenta con 52 pruebas automatizadas:
+
+- 42 pruebas del modelo y controlador.
+- 10 pruebas de interfaces gráficas y utilidades.
+
+Las pruebas verifican las operaciones CRUD, validaciones, navegación, búsquedas, filtros y formularios.
+
+Para ejecutar todas las pruebas:
+
+    python -m pytest -q
+
+Para ejecutar las pruebas gráficas:
+
+    python -m pytest tests/test_gui.py -q
+
+## Organización del desarrollo
+- main: rama principal.
+- develop/avance2: rama de integración.
+- feature/avance2-vuelos-gui: desarrollo de operaciones aéreas e interfaz gráfica.
+
+## Estado del proyecto
+El módulo de operaciones aéreas y su interfaz gráfica se encuentran implementados.
+
+Pendientes de integración:
+- Gestión de clientes.
+- Reservas y pasajes.
+- Encomiendas.
+- Pagos y ventas.
+- Administración.
+- Disponibilidad efectiva de pasajeros y carga.
+- Persistencia de datos mediante JSON.
+- Pruebas generales de integración.

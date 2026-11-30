@@ -2,6 +2,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushBu
 from controlador.controlador_vuelos import ControladorVuelos
 from PySide6.QtWidgets import QDialog, QFormLayout, QLineEdit, QComboBox, QDialogButtonBox, QMessageBox
 from modelo.avion import Avion, Cessna310, Cessna208Caravan, LET410UVPE20
+from vista.utilidades import normalizar_texto
 
 class VistaAviones(QWidget):
     def __init__(self, controlador: ControladorVuelos) -> None:
@@ -37,6 +38,14 @@ class VistaAviones(QWidget):
         botones.addWidget(self.boton_eliminar)
         botones.addStretch()
         distribucion.addLayout(botones)
+#Buscador
+        self.buscador = QLineEdit()
+        self.buscador.setPlaceholderText("Buscar por matrícula o modelo...")
+        self.buscador.setObjectName("buscador")
+        self.buscador.setFixedHeight(36)
+        self.buscador.setClearButtonEnabled(True)
+        self.buscador.textChanged.connect(self.actualizar_datos)
+        distribucion.addWidget(self.buscador)
 #Tabla de aeronaves
         self.tabla = QTableWidget()
         self.tabla.setObjectName("tabla_aviones")
@@ -49,19 +58,31 @@ class VistaAviones(QWidget):
         self.tabla.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tabla.setAlternatingRowColors(True)
         distribucion.addWidget(self.tabla, 1)
+#Contador de resultados
+        self.contador_resultados = QLabel()
+        self.contador_resultados.setObjectName("contador_resultados")
+        distribucion.addWidget(self.contador_resultados)
     def actualizar_datos(self) -> None:
         aviones = self.controlador.listar_aviones()
+        total = len(aviones)
+#Buscar por matrícula o modelo
+        busqueda = normalizar_texto(self.buscador.text())
+        if busqueda:
+            aviones = [avion for avion in aviones if busqueda in normalizar_texto(avion.matricula) or busqueda in normalizar_texto(avion.modelo)]
+#Actualizar tabla
+        self.tabla.clearSelection()
         self.tabla.setRowCount(len(aviones))
         for fila, avion in enumerate(aviones):
             self.tabla.setItem(fila, 0, QTableWidgetItem(avion.matricula))
             self.tabla.setItem(fila, 1, QTableWidgetItem(avion.modelo))
             self.tabla.setItem(fila, 2, QTableWidgetItem(str(avion.capacidad_pasajeros)))
             self.tabla.setItem(fila, 3, QTableWidgetItem(f"{avion.capacidad_carga_kg} kg"))
+        self.contador_resultados.setText(f"Mostrando {len(aviones)} de {total} aeronaves")
     def registrar_avion(self) -> None:
 #Creación del formulario
         dialogo = QDialog(self)
         dialogo.setWindowTitle("Registrar aeronave")
-        dialogo.setMinimumWidth(400)
+        dialogo.setMinimumWidth(370)
         distribucion = QFormLayout(dialogo)
 #Campos del formulario
         matricula = QLineEdit()
@@ -108,7 +129,7 @@ class VistaAviones(QWidget):
 #Creación del formulario
         dialogo = QDialog(self)
         dialogo.setWindowTitle("Actualizar aeronave")
-        dialogo.setMinimumWidth(400)
+        dialogo.setMinimumWidth(370)
         distribucion = QFormLayout(dialogo)
 #Campos del formulario
         matricula = QLabel(avion.matricula)

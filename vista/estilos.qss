@@ -59,3 +59,69 @@ QPushButton#boton_eliminar
     {background-color: #DC2626; color: white; border: none; border-radius: 6px; padding: 12px 22px; font-weight: bold;}
 QPushButton#boton_eliminar:hover
     {background-color: #B91C1C;}
+/*Filtros de búsqueda*/
+QCheckBox
+    {color: #142238; font-size: 14px; spacing: 8px;}
+QCheckBox::indicator
+    {width: 17px; height: 17px; background-color: white; border: 1px solid #94A3B8; border-radius: 4px;}
+QCheckBox::indicator:checked
+    {background-color: #2563EB; border: 1px solid #2563EB;}
+QDateEdit
+    {background-color: white; color: #142238; border: 1px solid #CBD5E1; border-radius: 6px; padding: 5px 10px; padding-right: 30px; font-size: 14px;}
+QDateEdit:disabled
+    {background-color: #E2E8F0; color: #64748B;}
+QDateEdit:focus
+    {border: 1px solid #2563EB;}
+QDateEdit::drop-down
+    {width: 25px; border: none;}
+/*Buscadores*/
+QLineEdit#buscador
+    {background-color: white; color: #142238; border: 1px solid #CBD5E1; border-radius: 6px; padding: 5px 10px; font-size: 14px;}
+QLineEdit#buscador:focus
+    {border: 1px solid #2563EB;}
+/*Contadores de resultados*/
+QLabel#contador_resultados
+    {color: #64748B; font-size: 13px;}
+/*Ventanas de diálogo*/
+
+/*Ventanas de diálogo*/
+QDialog
+    {background-color: #F8FAFC;}
+QDialog QLabel
+    {color: #334155; font-size: 13px;}
+/*Campos de formularios*/
+QDialog QLineEdit, QDialog QSpinBox, QDialog QComboBox, QDialog QDateEdit, QDialog QTimeEdit
+    {background-color: white; color: #142238; border: 1px solid #CBD5E1; border-radius: 5px; padding: 5px 8px; min-height: 20px; font-size: 13px;}
+QDialog QLineEdit:focus, QDialog QSpinBox:focus, QDialog QComboBox:focus, QDialog QDateEdit:focus, QDialog QTimeEdit:focus
+    {border: 1px solid #2563EB;}
+QDialog QComboBox, QDialog QDateEdit
+    {padding-right: 25px;}
+QDialog QComboBox QAbstractItemView
+    {background-color: white; color: #142238; selection-background-color: #DBEAFE; selection-color: #142238;}
+/*Botones de formularios*/
+QDialogButtonBox QPushButton
+    {background-color: #E2E8F0; color: #334155; border: none; border-radius: 5px; padding: 7px 14px; min-width: 65px; font-size: 12px; font-weight: bold;}
+QDialogButtonBox QPushButton:hover
+    {background-color: #CBD5E1;}
+QDialogButtonBox QPushButton:default
+    {background-color: #2563EB; color: white;}
+QDialogButtonBox QPushButton:default:hover
+    {background-color: #1D4ED8;}
+/*Campos de formularios*/
+QDialog QLineEdit, QDialog QSpinBox, QDialog QComboBox, QDialog QDateEdit, QDialog QTimeEdit
+    {background-color: white; color: #142238; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px; min-height: 24px; font-size: 14px;}
+QDialog QLineEdit:focus, QDialog QSpinBox:focus, QDialog QComboBox:focus, QDialog QDateEdit:focus, QDialog QTimeEdit:focus
+    {border: 1px solid #2563EB;}
+QDialog QComboBox, QDialog QDateEdit
+    {padding-right: 30px; min-width: 140px;}
+QDialog QComboBox QAbstractItemView
+    {background-color: white; color: #142238; selection-background-color: #DBEAFE; selection-color: #142238;}
+/*Botones de formularios*/
+QDialogButtonBox QPushButton
+    {background-color: #475569; color: white; border: none; border-radius: 6px; padding: 10px 20px; min-width: 80px; font-weight: bold;}
+QDialogButtonBox QPushButton:hover
+    {background-color: #334155;}
+QDialogButtonBox QPushButton:default
+    {background-color: #2563EB;}
+QDialogButtonBox QPushButton:default:hover
+    {background-color: #1D4ED8;}

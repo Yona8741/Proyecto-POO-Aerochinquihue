@@ -3,6 +3,8 @@ from controlador.controlador_vuelos import ControladorVuelos
 from PySide6.QtWidgets import QDialog, QFormLayout, QLineEdit, QComboBox, QDateEdit, QTimeEdit, QDialogButtonBox, QMessageBox
 from PySide6.QtCore import QDate, QTime
 from modelo.vuelo import Vuelo
+from PySide6.QtWidgets import QCheckBox
+from vista.utilidades import normalizar_texto
 
 class VistaVuelos(QWidget):
     def __init__(self, controlador: ControladorVuelos) -> None:
@@ -38,6 +40,31 @@ class VistaVuelos(QWidget):
         botones.addWidget(self.boton_eliminar)
         botones.addStretch()
         distribucion.addLayout(botones)
+#Filtro de vuelos
+        filtros = QHBoxLayout()
+        self.filtrar_fecha = QCheckBox("Filtrar por fecha")
+        self.fecha_filtro = QDateEdit()
+        self.fecha_filtro.setDate(QDate.currentDate())
+        self.fecha_filtro.setCalendarPopup(True)
+        self.fecha_filtro.setDisplayFormat("dd/MM/yyyy")
+        self.fecha_filtro.setMinimumWidth(160)
+        self.fecha_filtro.setFixedHeight(36)
+        self.fecha_filtro.setEnabled(False)
+        self.filtrar_fecha.toggled.connect(self.fecha_filtro.setEnabled)
+        self.filtrar_fecha.toggled.connect(self.actualizar_datos)
+        self.fecha_filtro.dateChanged.connect(self.actualizar_datos)
+        filtros.addWidget(self.filtrar_fecha)
+        filtros.addWidget(self.fecha_filtro)
+        self.buscador = QLineEdit()
+        self.buscador.setPlaceholderText("Buscar por código o destino...")
+        self.buscador.setObjectName("buscador")
+        self.buscador.setMinimumWidth(280)
+        self.buscador.setFixedHeight(36)
+        self.buscador.setClearButtonEnabled(True)
+        self.buscador.textChanged.connect(self.actualizar_datos)
+        filtros.addWidget(self.buscador)
+        filtros.addStretch()
+        distribucion.addLayout(filtros)
 #Tabla de vuelos
         self.tabla = QTableWidget()
         self.tabla.setObjectName("tabla_vuelos")
@@ -50,8 +77,23 @@ class VistaVuelos(QWidget):
         self.tabla.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tabla.setAlternatingRowColors(True)
         distribucion.addWidget(self.tabla, 1)
+#Contador de resultados
+        self.contador_resultados = QLabel()
+        self.contador_resultados.setObjectName("contador_resultados")
+        distribucion.addWidget(self.contador_resultados)
     def actualizar_datos(self) -> None:
         vuelos = self.controlador.listar_vuelos()
+        total = len(vuelos)
+#Filtrar por fecha
+        if self.filtrar_fecha.isChecked():
+            fecha = self.fecha_filtro.date().toPython()
+            vuelos = [vuelo for vuelo in vuelos if vuelo.fecha == fecha]
+#Buscar por código o destino
+        busqueda = normalizar_texto(self.buscador.text())
+        if busqueda:
+            vuelos = [vuelo for vuelo in vuelos if busqueda in normalizar_texto(vuelo.codigo) or busqueda in normalizar_texto(vuelo.destino.nombre)]
+#Actualizar tabla
+        self.tabla.clearSelection()
         self.tabla.setRowCount(len(vuelos))
         for fila, vuelo in enumerate(vuelos):
             self.tabla.setItem(fila, 0, QTableWidgetItem(vuelo.codigo))
@@ -60,11 +102,12 @@ class VistaVuelos(QWidget):
             self.tabla.setItem(fila, 3, QTableWidgetItem(vuelo.hora.strftime("%H:%M")))
             self.tabla.setItem(fila, 4, QTableWidgetItem(vuelo.avion.matricula))
             self.tabla.setItem(fila, 5, QTableWidgetItem(vuelo.estado.name))
+        self.contador_resultados.setText(f"Mostrando {len(vuelos)} de {total} vuelos")
     def registrar_vuelo(self) -> None:
 #Creación del formulario
         dialogo = QDialog(self)
         dialogo.setWindowTitle("Registrar vuelo")
-        dialogo.setMinimumWidth(400)
+        dialogo.setMinimumWidth(370)
         distribucion = QFormLayout(dialogo)
 #Campos del formulario
         codigo = QLineEdit()
@@ -125,7 +168,7 @@ class VistaVuelos(QWidget):
 #Creación del formulario
         dialogo = QDialog(self)
         dialogo.setWindowTitle("Reprogramar vuelo")
-        dialogo.setMinimumWidth(400)
+        dialogo.setMinimumWidth(370)
         distribucion = QFormLayout(dialogo)
 #Campos del formulario
         codigo = QLabel(vuelo.codigo)

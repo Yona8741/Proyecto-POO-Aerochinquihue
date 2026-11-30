@@ -2,6 +2,8 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushBu
 from controlador.controlador_vuelos import ControladorVuelos
 from PySide6.QtWidgets import QDialog, QFormLayout, QLineEdit, QSpinBox, QDialogButtonBox, QMessageBox
 from modelo.destino import Destino
+from vista.utilidades import normalizar_texto
+from PySide6.QtWidgets import QAbstractSpinBox
 
 class VistaDestinos(QWidget):
     def __init__(self, controlador: ControladorVuelos) -> None:
@@ -37,6 +39,14 @@ class VistaDestinos(QWidget):
         botones.addWidget(self.boton_eliminar)
         botones.addStretch()
         distribucion.addLayout(botones)
+#Buscador
+        self.buscador = QLineEdit()
+        self.buscador.setPlaceholderText("Buscar por destino o aeródromo...")
+        self.buscador.setObjectName("buscador")
+        self.buscador.setFixedHeight(36)
+        self.buscador.setClearButtonEnabled(True)
+        self.buscador.textChanged.connect(self.actualizar_datos)
+        distribucion.addWidget(self.buscador)
 #Tabla de destinos
         self.tabla = QTableWidget()
         self.tabla.setObjectName("tabla_destinos")
@@ -49,19 +59,31 @@ class VistaDestinos(QWidget):
         self.tabla.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tabla.setAlternatingRowColors(True)
         distribucion.addWidget(self.tabla, 1)
+#Contador de resultados
+        self.contador_resultados = QLabel()
+        self.contador_resultados.setObjectName("contador_resultados")
+        distribucion.addWidget(self.contador_resultados)
     def actualizar_datos(self) -> None:
         destinos = self.controlador.listar_destinos()
+        total = len(destinos)
+#Buscar por destino o aeródromo
+        busqueda = normalizar_texto(self.buscador.text())
+        if busqueda:
+            destinos = [destino for destino in destinos if busqueda in normalizar_texto(destino.nombre) or busqueda in normalizar_texto(destino.aerodromo_retiro)]
+#Actualizar tabla
+        self.tabla.clearSelection()
         self.tabla.setRowCount(len(destinos))
         for fila, destino in enumerate(destinos):
             self.tabla.setItem(fila, 0, QTableWidgetItem(destino.nombre))
             self.tabla.setItem(fila, 1, QTableWidgetItem(f"${destino.precio_pasaje_clp:,}".replace(",", ".")))
             self.tabla.setItem(fila, 2, QTableWidgetItem(f"${destino.precio_encomienda_kg_clp:,}".replace(",", ".")))
             self.tabla.setItem(fila, 3, QTableWidgetItem(destino.aerodromo_retiro))
+        self.contador_resultados.setText(f"Mostrando {len(destinos)} de {total} destinos")
     def registrar_destino(self) -> None:
 #Creación del formulario
         dialogo = QDialog(self)
         dialogo.setWindowTitle("Registrar destino")
-        dialogo.setMinimumWidth(400)
+        dialogo.setMinimumWidth(370)
         distribucion = QFormLayout(dialogo)
 #Campos del formulario
         nombre = QLineEdit()
@@ -74,6 +96,8 @@ class VistaDestinos(QWidget):
         precio_encomienda.setRange(1, 10000000)
         precio_encomienda.setPrefix("$ ")
         precio_encomienda.setValue(5000)
+        precio_pasaje.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+        precio_encomienda.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         aerodromo = QLineEdit()
         aerodromo.setPlaceholderText("Aeródromo de retiro")
 #Distribución de los campos
@@ -108,7 +132,25 @@ class VistaDestinos(QWidget):
         fila = filas[0].row()
         nombre = self.tabla.item(fila, 0).text()
         return self.controlador.buscar_destino(nombre)
-    
+    def eliminar_destino(self) -> None:
+        destino = self.obtener_destino_seleccionado()
+        if destino is None:
+            return
+#Confirmación de eliminación
+        respuesta = QMessageBox.question(
+            self,
+            "Confirmar eliminación",
+            f"¿Está seguro de eliminar el destino {destino.nombre}?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)
+        if respuesta != QMessageBox.StandardButton.Yes:
+            return
+#Eliminar destino
+        if self.controlador.eliminar_destino(destino.nombre):
+            self.actualizar_datos()
+            QMessageBox.information(self, "Eliminación exitosa", "El destino fue eliminado correctamente.")
+        else:
+            QMessageBox.warning(self, "Error", "No se pudo eliminar el destino. Puede tener vuelos asociados.")
     def actualizar_destino(self) -> None:
         destino = self.obtener_destino_seleccionado()
         if destino is None:
@@ -116,7 +158,7 @@ class VistaDestinos(QWidget):
 #Creación del formulario
         dialogo = QDialog(self)
         dialogo.setWindowTitle("Actualizar destino")
-        dialogo.setMinimumWidth(400)
+        dialogo.setMinimumWidth(370)
         distribucion = QFormLayout(dialogo)
 #Campos del formulario
         nombre = QLabel(destino.nombre)
@@ -148,23 +190,5 @@ class VistaDestinos(QWidget):
                 QMessageBox.information(self, "Actualización exitosa", "El destino fue actualizado correctamente.")
                 break
             QMessageBox.warning(self, "Error", "No se pudo actualizar el destino.")
-    def eliminar_destino(self) -> None:
-        destino = self.obtener_destino_seleccionado()
-        if destino is None:
-            return
-#Confirmación de eliminación
-        respuesta = QMessageBox.question(
-            self,
-            "Confirmar eliminación",
-            f"¿Está seguro de eliminar el destino {destino.nombre}?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No)
-        if respuesta != QMessageBox.StandardButton.Yes:
-            return
-#Eliminar destino
-        if self.controlador.eliminar_destino(destino.nombre):
-            self.actualizar_datos()
-            QMessageBox.information(self, "Eliminación exitosa", "El destino fue eliminado correctamente.")
-        else:
-            QMessageBox.warning(self, "Error", "No se pudo eliminar el destino. Puede tener vuelos asociados.")
+
 
