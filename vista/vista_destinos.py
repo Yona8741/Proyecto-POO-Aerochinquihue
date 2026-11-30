@@ -190,5 +190,4 @@ class VistaDestinos(QWidget):
                 QMessageBox.information(self, "Actualización exitosa", "El destino fue actualizado correctamente.")
                 break
             QMessageBox.warning(self, "Error", "No se pudo actualizar el destino.")
-
-
+            
