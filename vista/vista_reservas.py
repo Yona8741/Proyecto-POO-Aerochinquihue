@@ -2,6 +2,8 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QFormLayout,
+    QAbstractItemView,
+    QHeaderView,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -25,11 +27,19 @@ class VistaReservas(QWidget):
         self.actualizar()
 
     def _construir_ui(self) -> None:
+        self.setObjectName("pagina_reservas")
         layout_principal = QVBoxLayout(self)
+        layout_principal.setContentsMargins(24, 20, 24, 20)
+        layout_principal.setSpacing(10)
 
         titulo = QLabel("Reserva de pasajes y gestión de reservas")
-        titulo.setStyleSheet("font-size: 16px; font-weight: bold;")
-        layout_principal.addWidget(titulo)
+        titulo.setObjectName("titulo_pagina")
+        encabezado = QHBoxLayout()
+        encabezado.addWidget(titulo)
+        encabezado.addStretch()
+        self.btn_clientes = QPushButton("Gestionar clientes")
+        encabezado.addWidget(self.btn_clientes)
+        layout_principal.addLayout(encabezado)
 
         layout_filtro = QHBoxLayout()
         self.txt_buscar = QLineEdit()
@@ -60,7 +70,7 @@ class VistaReservas(QWidget):
         self.cmb_vuelo = QComboBox()
 
         self.txt_asiento = QLineEdit()
-        self.txt_asiento.setPlaceholderText("Ej. 1A")
+        self.txt_asiento.setPlaceholderText("Ej. 1")
 
         self.lbl_cotizacion = QLabel("Cotización estimada: $0")
         self.lbl_cotizacion.setStyleSheet("font-weight: bold;")
@@ -78,6 +88,8 @@ class VistaReservas(QWidget):
         self.btn_confirmar = QPushButton("Confirmar")
         self.btn_cancelar = QPushButton("Cancelar")
         self.btn_ir_pago = QPushButton("Enviar a pago")
+        self.btn_ir_pago.setEnabled(False)
+        self.btn_ir_pago.setToolTip("Pendiente de integración del módulo de pagos.")
 
         self.btn_cotizar.clicked.connect(self._on_cotizar)
         self.btn_crear.clicked.connect(self._on_crear_reserva)
@@ -96,8 +108,11 @@ class VistaReservas(QWidget):
         self.tabla.setHorizontalHeaderLabels(
             ["Código", "Tipo", "Cliente", "Vuelo", "Asiento / Detalle", "Estado", "Precio CLP"]
         )
-        self.tabla.setSelectionBehavior(QTableWidget.SelectRows)
-        self.tabla.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.tabla.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tabla.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.tabla.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.tabla.setAlternatingRowColors(True)
+        self.tabla.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.tabla.cellClicked.connect(self._on_fila_seleccionada)
         layout_principal.addWidget(self.tabla)
 
@@ -140,6 +155,8 @@ class VistaReservas(QWidget):
                 vuelos = list(mapa.values())
 
         for vuelo in vuelos:
+            if hasattr(vuelo, "acepta_reservas") and not vuelo.acepta_reservas():
+                continue
             es_dict = isinstance(vuelo, dict)
             codigo = str(vuelo.get("codigo", "") if es_dict else getattr(vuelo, "codigo", ""))
             destino = vuelo.get("destino", "") if es_dict else getattr(vuelo, "destino", "")
@@ -248,7 +265,7 @@ class VistaReservas(QWidget):
                 codigo="COT-TEMP",
                 cliente=cliente,
                 vuelo=vuelo,
-                asiento=self.txt_asiento.text().strip() or "1A",
+                asiento=self.txt_asiento.text().strip() or "1",
             )
             total = temp.calcular_precio_final()
             self.lbl_cotizacion.setText(f"Cotización estimada: ${total}")

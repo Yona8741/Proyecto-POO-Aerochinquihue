@@ -92,11 +92,16 @@ Para iniciar la aplicación gráfica:
 - Normalización de tildes, mayúsculas y espacios.
 - Contadores dinámicos de resultados.
 
-## Pruebas automatizadas
-El módulo aéreo cuenta con 52 pruebas automatizadas:
+### Clientes, reservas y encomiendas
+- Gestión de clientes y asociación de reservas con vuelos.
+- Confirmación y cancelación de pasajes y encomiendas.
+- Control de asientos numéricos y capacidad de carga, con liberación al cancelar.
+- Catálogo aéreo compartido por ambos controladores.
+- Protección de vuelos y clientes con historial de reservas.
+- Las reservas pendientes no consumen capacidad; la capacidad se valida al confirmar.
 
-- 42 pruebas del modelo y controlador.
-- 10 pruebas de interfaces gráficas y utilidades.
+## Pruebas automatizadas
+El módulo aéreo cuenta con 52 pruebas originales, complementadas por pruebas del módulo de reservas y pruebas de integración gráfica.
 
 Las pruebas verifican las operaciones CRUD, validaciones, navegación, búsquedas, filtros y formularios.
 
@@ -117,11 +122,7 @@ Para ejecutar las pruebas gráficas:
 El módulo de operaciones aéreas y su interfaz gráfica se encuentran implementados.
 
 Pendientes de integración:
-- Gestión de clientes.
-- Reservas y pasajes.
-- Encomiendas.
 - Pagos y ventas.
 - Administración.
-- Disponibilidad efectiva de pasajeros y carga.
 - Persistencia de datos mediante JSON.
-- Pruebas generales de integración.
+- Pruebas generales del sistema completo tras integrar pagos y persistencia.

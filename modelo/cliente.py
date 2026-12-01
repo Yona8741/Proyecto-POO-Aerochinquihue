@@ -60,6 +60,14 @@ class Cliente:
     def es_cliente_frecuente(self) -> bool:
         return self.__vuelos_realizados > self.UMBRAL_FRECUENTE
 
+    def actualizar_datos(self, nombre: str, telefono: str, correo: str, vuelos_realizados: int, es_personal_emergencias: bool) -> None:
+        validado = Cliente(self.__rut, nombre, telefono, correo, vuelos_realizados, es_personal_emergencias)
+        self.__nombre = validado.nombre
+        self.__telefono = validado.telefono
+        self.__correo = validado.correo
+        self.__vuelos_realizados = validado.vuelos_realizados
+        self.__es_personal_emergencias = validado.es_personal_emergencias
+
     def registrar_vuelo_completado(self, cantidad: int = 1) -> None:
         if isinstance(cantidad, bool) or not isinstance(cantidad, int):
             raise TypeError("cantidad debe ser un número entero.")

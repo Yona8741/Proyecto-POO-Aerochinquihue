@@ -155,10 +155,11 @@ class VistaVuelos(QWidget):
                 break
             QMessageBox.warning(self, "Error", "No se pudo registrar el vuelo. Verifique los datos ingresados.")
     def obtener_vuelo_seleccionado(self) -> Vuelo | None:
-        fila = self.tabla.currentRow()
-        if fila == -1:
+        filas = self.tabla.selectionModel().selectedRows()
+        if not filas:
             QMessageBox.warning(self, "Advertencia", "Debe seleccionar un vuelo.")
             return None
+        fila = filas[0].row()
         codigo = self.tabla.item(fila, 0).text()
         return self.controlador.buscar_vuelo(codigo)
     def reprogramar_vuelo(self) -> None:
@@ -218,5 +219,3 @@ class VistaVuelos(QWidget):
             QMessageBox.information(self, "Eliminación exitosa", "El vuelo fue eliminado correctamente.")
         else:
             QMessageBox.warning(self, "Error", "No se pudo eliminar el vuelo. Puede tener reservas asociadas.")
-
-

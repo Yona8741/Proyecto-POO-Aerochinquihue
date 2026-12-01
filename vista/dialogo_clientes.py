@@ -2,6 +2,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QFormLayout,
+    QAbstractItemView,
+    QHeaderView,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -24,10 +26,13 @@ class DialogoClientes(QWidget):
         self.actualizar()
 
     def _construir_ui(self) -> None:
+        self.setObjectName("pagina_reservas")
         layout_principal = QVBoxLayout(self)
+        layout_principal.setContentsMargins(24, 20, 24, 20)
+        layout_principal.setSpacing(10)
 
         titulo = QLabel("Gestión de clientes")
-        titulo.setStyleSheet("font-size: 16px; font-weight: bold;")
+        titulo.setObjectName("titulo_pagina")
         layout_principal.addWidget(titulo)
 
         layout_busqueda = QHBoxLayout()
@@ -86,8 +91,11 @@ class DialogoClientes(QWidget):
         self.tabla.setHorizontalHeaderLabels(
             ["RUT", "Nombre", "Teléfono", "Correo", "Vuelos", "Emergencias"]
         )
-        self.tabla.setSelectionBehavior(QTableWidget.SelectRows)
-        self.tabla.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.tabla.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tabla.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.tabla.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.tabla.setAlternatingRowColors(True)
+        self.tabla.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.tabla.cellClicked.connect(self._on_fila_seleccionada)
         layout_principal.addWidget(self.tabla)
 

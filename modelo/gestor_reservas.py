@@ -28,10 +28,21 @@ class GestorReservas:
     def buscar_cliente(self, rut: str) -> Cliente | None:
         if not isinstance(rut, str) or not rut.strip():
             return None
-        return self.__clientes.get(rut.strip())
+        return self.__clientes.get(rut.strip().upper())
 
     def listar_clientes(self) -> list[Cliente]:
         return list(self.__clientes.values())
+
+    def actualizar_cliente(self, rut: str, datos: dict) -> Cliente:
+        cliente = self.__obtener_cliente_obligatorio(rut)
+        cliente.actualizar_datos(**datos)
+        return cliente
+
+    def eliminar_cliente(self, rut: str) -> None:
+        cliente = self.__obtener_cliente_obligatorio(rut)
+        if any(reserva.cliente is cliente for reserva in self.__reservas.values()):
+            raise ValueError("No se puede eliminar un cliente con reservas asociadas.")
+        del self.__clientes[cliente.rut]
 
     def crear_reserva_pasaje(
         self,
@@ -45,12 +56,7 @@ class GestorReservas:
         self.__validar_codigo_disponible(codigo)
 
         reserva = ReservaPasaje(codigo=codigo, cliente=cliente, vuelo=vuelo, asiento=asiento)
-        self.__reservas[reserva.codigo] = reserva
-
-        if confirmar_inmediatamente:
-            reserva.confirmar()
-
-        return reserva
+        return self.__guardar_reserva(reserva, confirmar_inmediatamente)
 
     def crear_reserva_encomienda(
         self,
@@ -77,11 +83,16 @@ class GestorReservas:
             observacion=observacion,
             fecha_entrega_estimada=fecha_entrega_estimada,
         )
-        self.__reservas[reserva.codigo] = reserva
+        return self.__guardar_reserva(reserva, confirmar_inmediatamente)
 
+    def __guardar_reserva(self, reserva: Reserva, confirmar_inmediatamente: bool) -> Reserva:
+        if not reserva.vuelo.acepta_reservas():
+            raise ValueError("El vuelo no acepta reservas.")
         if confirmar_inmediatamente:
             reserva.confirmar()
-
+        elif not reserva.vuelo.agregar_reserva(reserva):
+            raise ValueError("No fue posible asociar la reserva con el vuelo.")
+        self.__reservas[reserva.codigo] = reserva
         return reserva
 
     def buscar_reserva(self, codigo: str) -> Reserva | None:

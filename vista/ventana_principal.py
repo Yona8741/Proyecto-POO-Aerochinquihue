@@ -1,15 +1,20 @@
-from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget
+from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QDialog, QDialogButtonBox
 from controlador.controlador_vuelos import ControladorVuelos
 from vista.vista_principal import VistaPrincipal
 from vista.vista_vuelos import VistaVuelos
 from pathlib import Path
 from vista.vista_destinos import VistaDestinos
 from vista.vista_aviones import VistaAviones
+from controlador.controlador_reservas import ControladorReservas
+from vista.vista_reservas import VistaReservas
+from vista.vista_encomiendas import VistaEncomiendas
+from vista.dialogo_clientes import DialogoClientes
 
 class VentanaPrincipal(QMainWindow):
     def __init__(self, controlador: ControladorVuelos) -> None:
         super().__init__()
         self.controlador = controlador
+        self.controlador_reservas = ControladorReservas(sistema=controlador.sistema)
         self.setWindowTitle("AeroChinquihue")
         self.resize(1280, 720)
         self.setMinimumSize(1000, 600)
@@ -89,6 +94,12 @@ class VentanaPrincipal(QMainWindow):
                 pagina = VistaDestinos(self.controlador)
             elif opcion == "Aeronaves":
                 pagina = VistaAviones(self.controlador)
+            elif opcion == "Reservas":
+                pagina = VistaReservas(self.controlador_reservas, self.controlador)
+                pagina.btn_clientes.clicked.connect(self.abrir_clientes)
+            elif opcion == "Encomiendas":
+                pagina = VistaEncomiendas(self.controlador_reservas, self.controlador)
+                pagina.btn_clientes.clicked.connect(self.abrir_clientes)
             else:
                 pagina = QWidget()
                 distribucion_pagina = QVBoxLayout(pagina)
@@ -102,10 +113,23 @@ class VentanaPrincipal(QMainWindow):
     def cambiar_pagina(self, nombre: str) -> None:
         if nombre in ("Inicio", "Vuelos", "Destinos", "Aeronaves"):
             self.paginas[nombre].actualizar_datos()
+        elif nombre in ("Reservas", "Encomiendas"):
+            self.paginas[nombre].actualizar()
         self.contenedor_paginas.setCurrentWidget(self.paginas[nombre])
         for opcion, boton in self.botones.items():
             boton.setChecked(opcion == nombre)
+    def abrir_clientes(self) -> None:
+        dialogo = QDialog(self)
+        dialogo.setWindowTitle("Gestión de clientes")
+        dialogo.resize(850, 520)
+        distribucion = QVBoxLayout(dialogo)
+        distribucion.addWidget(DialogoClientes(self.controlador_reservas, self.controlador, dialogo))
+        botones = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        botones.rejected.connect(dialogo.reject)
+        distribucion.addWidget(botones)
+        dialogo.exec()
+        self.paginas["Reservas"].actualizar()
+        self.paginas["Encomiendas"].actualizar()
     def aplicar_estilos(self) -> None:
         ruta = Path(__file__).parent / "estilos.qss"
         self.setStyleSheet(ruta.read_text(encoding="utf-8"))
-    

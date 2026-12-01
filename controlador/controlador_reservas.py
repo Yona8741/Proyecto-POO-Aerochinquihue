@@ -5,6 +5,7 @@ from modelo.cliente import Cliente
 from modelo.estado_reserva import EstadoReserva
 from modelo.gestor_reservas import GestorReservas
 from modelo.vuelo import Vuelo
+from modelo.sistema import SistemaAeroChinquihue
 
 
 class ControladorReservas:
@@ -12,9 +13,11 @@ class ControladorReservas:
         self,
         gestor: GestorReservas | None = None,
         vuelos: list[Vuelo] | dict[str, Vuelo] | None = None,
+        sistema: SistemaAeroChinquihue | None = None,
     ) -> None:
         self.__gestor = gestor if gestor is not None else GestorReservas()
         self.__vuelos: dict[str, Vuelo] = {}
+        self.__sistema = sistema
         if vuelos is not None:
             self.cargar_vuelos(vuelos)
 
@@ -38,12 +41,37 @@ class ControladorReservas:
         codigo = getattr(vuelo, "codigo", None)
         if not isinstance(codigo, str) or not codigo.strip():
             raise ValueError("El vuelo debe tener un código válido.")
+        if self.__sistema is not None:
+            if self.__sistema.buscar_vuelo(codigo) is vuelo:
+                return
+            if not self.__sistema.registrar_vuelo(vuelo):
+                raise ValueError("No fue posible registrar el vuelo en el sistema.")
+            return
         self.__vuelos[codigo.strip()] = vuelo
 
     def buscar_vuelo(self, codigo_vuelo: str) -> Vuelo | None:
         if not isinstance(codigo_vuelo, str) or not codigo_vuelo.strip():
             return None
+        if self.__sistema is not None:
+            return self.__sistema.buscar_vuelo(codigo_vuelo.strip())
         return self.__vuelos.get(codigo_vuelo.strip())
+
+    def listar_vuelos(self) -> list[Vuelo]:
+        if self.__sistema is not None:
+            return self.__sistema.consultar_vuelos()
+        return list(self.__vuelos.values())
+
+    def listar_clientes(self) -> list[Cliente]:
+        return self.__gestor.listar_clientes()
+
+    def buscar_cliente(self, rut: str) -> Cliente | None:
+        return self.__gestor.buscar_cliente(rut)
+
+    def actualizar_cliente(self, rut: str, datos: dict) -> Cliente:
+        return self.__gestor.actualizar_cliente(rut, datos)
+
+    def eliminar_cliente(self, rut: str) -> None:
+        self.__gestor.eliminar_cliente(rut)
 
     def registrar_cliente(
         self,

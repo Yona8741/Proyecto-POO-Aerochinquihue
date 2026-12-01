@@ -125,3 +125,20 @@ QDialogButtonBox QPushButton:default
     {background-color: #2563EB;}
 QDialogButtonBox QPushButton:default:hover
     {background-color: #1D4ED8;}
+/*Páginas de reservas y clientes*/
+QWidget#pagina_reservas
+    {background-color: #F1F5F9;}
+QWidget#pagina_reservas QLabel
+    {color: #142238;}
+QWidget#pagina_reservas QLineEdit, QWidget#pagina_reservas QComboBox, QWidget#pagina_reservas QSpinBox, QWidget#pagina_reservas QDoubleSpinBox
+    {background-color: white; color: #142238; border: 1px solid #CBD5E1; border-radius: 5px; padding: 5px 8px; font-size: 13px;}
+QWidget#pagina_reservas QPushButton
+    {background-color: #475569; color: white; border: none; border-radius: 5px; padding: 8px 12px;}
+QWidget#pagina_reservas QPushButton:hover
+    {background-color: #334155;}
+QWidget#pagina_reservas QPushButton:disabled
+    {background-color: #E2E8F0; color: #64748B;}
+QWidget#pagina_reservas QTableWidget
+    {background-color: white; alternate-background-color: #F8FAFC; color: #142238; gridline-color: #E2E8F0; selection-background-color: #DBEAFE; selection-color: #142238;}
+QWidget#pagina_reservas QComboBox QAbstractItemView
+    {background-color: white; color: #142238; selection-background-color: #DBEAFE; selection-color: #142238;}

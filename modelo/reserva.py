@@ -89,8 +89,12 @@ class Reserva(ABC):
         if self.__estado == EstadoReserva.CANCELADA:
             raise ValueError("No se puede confirmar una reserva cancelada.")
 
+        precio = self.calcular_precio_final()
         self._ocupar_capacidad()
-        self.__precio_congelado = self.calcular_precio_final()
+        if not self.__vuelo.agregar_reserva(self):
+            self._liberar_capacidad()
+            raise ValueError("No fue posible asociar la reserva con el vuelo.")
+        self.__precio_congelado = precio
         self.__estado = EstadoReserva.CONFIRMADA
 
     def cancelar(self) -> None:

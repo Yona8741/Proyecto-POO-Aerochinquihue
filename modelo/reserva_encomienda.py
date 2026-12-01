@@ -1,5 +1,5 @@
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from modelo.cliente import Cliente
 from modelo.reserva import Reserva
@@ -23,7 +23,10 @@ class ReservaEncomienda(Reserva):
         if isinstance(peso_kg, bool) or not isinstance(peso_kg, (Decimal, int, float, str)):
             raise TypeError("peso_kg debe ser un valor numérico o Decimal.")
 
-        peso_decimal = Decimal(str(peso_kg))
+        try:
+            peso_decimal = Decimal(str(peso_kg))
+        except InvalidOperation as error:
+            raise ValueError("El peso debe ser numérico.") from error
         if peso_decimal.is_nan() or peso_decimal.is_infinite() or peso_decimal <= Decimal("0"):
             raise ValueError("El peso de la encomienda debe ser mayor a 0 kg.")
 
@@ -82,11 +85,6 @@ class ReservaEncomienda(Reserva):
         return self._redondear_clp(costo)
 
     def _ocupar_capacidad(self) -> None:
-        vuelo = self.vuelo
-        if hasattr(vuelo, "ocupar_carga") and callable(vuelo.ocupar_carga):
-            vuelo.ocupar_carga(self.__peso_kg, self)
-
+        self.vuelo.ocupar_carga(self.__peso_kg, self)
     def _liberar_capacidad(self) -> None:
-        vuelo = self.vuelo
-        if hasattr(vuelo, "liberar_carga") and callable(vuelo.liberar_carga):
-            vuelo.liberar_carga(self.__peso_kg, self)
+        self.vuelo.liberar_carga(self.__peso_kg, self)
