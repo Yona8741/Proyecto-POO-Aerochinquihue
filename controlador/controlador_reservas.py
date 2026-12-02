@@ -130,6 +130,8 @@ class ControladorReservas:
         confirmar_inmediatamente: bool = False,
     ) -> dict[str, Any]:
         vuelo = self.__obtener_vuelo_obligatorio(codigo_vuelo)
+        if fecha_entrega_estimada is not None and fecha_entrega_estimada < vuelo.fecha:
+            raise ValueError("La entrega estimada no puede ser anterior al vuelo.")
         reserva = self.__gestor.crear_reserva_encomienda(
             codigo=codigo,
             rut_cliente=rut_cliente,

@@ -138,9 +138,10 @@ class Vuelo:
             raise ValueError("El vuelo tiene reservas activas.")
         if estado == EstadoVuelo.FINALIZADO:
             from modelo.reserva_pasaje import ReservaPasaje
-            for reserva in self.__reservas:
-                if isinstance(reserva, ReservaPasaje) and reserva.estado == EstadoReserva.CONFIRMADA:
-                    reserva.cliente.registrar_vuelo_completado()
+            clientes = {reserva.cliente for reserva in self.__reservas
+                        if isinstance(reserva, ReservaPasaje) and reserva.estado == EstadoReserva.CONFIRMADA}
+            for cliente in clientes:
+                cliente.registrar_vuelo_completado()
         self.__estado = estado
     def restaurar_estado(self, estado: EstadoVuelo) -> None:
         # Exclusivo para reconstrucción desde el archivo persistente.

@@ -131,7 +131,7 @@ class ControladorPagos:
     def cobrar_reserva(self, reserva: Reserva, pago: Pago | None = None) -> Venta:
         if not isinstance(reserva, Reserva) or reserva.estado != EstadoReserva.CONFIRMADA:
             raise ValueError("La reserva debe estar confirmada.")
-        if self.buscar_venta_reserva(reserva.codigo) is not None:
+        if self.buscar_venta_reserva(reserva.codigo) is not None or self.buscar_venta(f"VEN-{reserva.codigo}") is not None:
             raise ValueError("La reserva ya tiene una venta registrada.")
         total = int(reserva.calcular_precio_final())
         if total == 0:
@@ -162,17 +162,19 @@ class ControladorPagos:
         for codigo, identificador in enlaces.get("pagos", {}).items():
             reserva = gestor.buscar_reserva(codigo)
             pago = mapa_pagos[identificador]
-            if reserva is None or not pago.esta_pagado() or pago.monto_clp != int(reserva.calcular_precio_final()):
+            if reserva is None or reserva.estado != EstadoReserva.CONFIRMADA or not pago.esta_pagado() or pago.monto_clp != int(reserva.calcular_precio_final()):
                 raise ValueError("Pago asociado a una reserva inválida.")
             asociados_p[codigo] = pago
         for codigo, identificador in enlaces.get("ventas", {}).items():
             reserva = gestor.buscar_reserva(codigo)
             venta = mapa_ventas[identificador]
-            if reserva is None or venta.monto_clp != int(reserva.calcular_precio_final()) or (venta.monto_clp > 0 and codigo not in asociados_p):
+            if reserva is None or reserva.estado != EstadoReserva.CONFIRMADA or venta.monto_clp != int(reserva.calcular_precio_final()) or (venta.monto_clp > 0 and codigo not in asociados_p):
                 raise ValueError("Venta asociada a una reserva inválida.")
             asociados_v[codigo] = venta
         if len(set(enlaces.get("pagos", {}).values())) != len(asociados_p) or len(set(enlaces.get("ventas", {}).values())) != len(asociados_v):
             raise ValueError("Existen pagos o ventas asociados más de una vez.")
+        if len(asociados_p) != len(pagos) or len(asociados_v) != len(ventas):
+            raise ValueError("Hay registros sin asociación a una reserva.")
         self.__pagos = pagos.copy()
         self.__ventas = ventas.copy()
         self.__pagos_por_reserva = asociados_p
