@@ -28,5 +28,5 @@ def test_paginas_reservas_comparten_controlador(qtbot):
     assert reservas.tabla.rowCount() == 2
     ventana.cambiar_pagina("Encomiendas")
     assert encomiendas.tabla.rowCount() == 1
-    assert not reservas.btn_ir_pago.isEnabled()
-    assert not encomiendas.btn_ir_pago.isEnabled()
+    assert reservas.btn_ir_pago.isEnabled()
+    assert encomiendas.btn_ir_pago.isEnabled()

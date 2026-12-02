@@ -88,8 +88,7 @@ class VistaReservas(QWidget):
         self.btn_confirmar = QPushButton("Confirmar")
         self.btn_cancelar = QPushButton("Cancelar")
         self.btn_ir_pago = QPushButton("Enviar a pago")
-        self.btn_ir_pago.setEnabled(False)
-        self.btn_ir_pago.setToolTip("Pendiente de integración del módulo de pagos.")
+        self.btn_ir_pago.setEnabled(True)
 
         self.btn_cotizar.clicked.connect(self._on_cotizar)
         self.btn_crear.clicked.connect(self._on_crear_reserva)
@@ -267,6 +266,7 @@ class VistaReservas(QWidget):
                 vuelo=vuelo,
                 asiento=self.txt_asiento.text().strip() or "1",
             )
+            temp.establecer_emergencia(self._controlador_reservas.gestor.estado_emergencia)
             total = temp.calcular_precio_final()
             self.lbl_cotizacion.setText(f"Cotización estimada: ${total}")
         except (ValueError, TypeError):

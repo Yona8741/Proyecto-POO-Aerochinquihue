@@ -8,7 +8,7 @@ from modelo.estado_vuelo import EstadoVuelo
 
 class ControladorAdministracion:
 
-    def __init__(self, sistema, ventas: list[Venta] | None = None):
+    def __init__(self, sistema, ventas: list[Venta] | None = None, controlador_pagos=None, gestor=None):
         if sistema is None:
             raise ValueError("El sistema no puede ser nulo.")
 
@@ -25,11 +25,18 @@ class ControladorAdministracion:
                 raise TypeError("La lista contiene objetos que no son ventas.")
 
         self.__sistema = sistema
+        self.__controlador_pagos = controlador_pagos
+        self.__gestor = gestor
         self.__ventas = ventas if ventas is not None else []
 
         self.__ventas_anuladas = {}
         self.__descuentos_especiales = {}
         self.__estado_emergencia = False
+
+    def listar_ventas(self) -> list[Venta]:
+        if self.__controlador_pagos is not None:
+            return self.__controlador_pagos.listar_ventas()
+        return self.__ventas.copy()
 
     @staticmethod
     def __validar_fecha(fecha: date) -> None:
@@ -49,7 +56,7 @@ class ControladorAdministracion:
         self.__validar_fecha(fecha)
 
         return [
-            venta for venta in self.__ventas
+            venta for venta in self.listar_ventas()
             if venta.fecha_venta.date() == fecha
         ]
 
@@ -89,6 +96,18 @@ class ControladorAdministracion:
 
         return gerente.autorizar_vuelo_extraordinario(vuelo)
 
+    def registrar_vuelo_extraordinario(self, vuelo, gerente: Gerente) -> bool:
+        if not self.autorizar_vuelo_extraordinario(vuelo, gerente):
+            return False
+        if not vuelo.extraordinario:
+            raise ValueError("El vuelo debe identificarse como extraordinario.")
+        return self.__sistema.registrar_vuelo(vuelo)
+
+    def vuelos_operativos(self, fecha: date) -> list:
+        self.__validar_fecha(fecha)
+        return [vuelo for vuelo in self.__sistema.consultar_vuelos(fecha)
+                if vuelo.estado in (EstadoVuelo.PROGRAMADO, EstadoVuelo.REPROGRAMADO, EstadoVuelo.EN_SERVICIO)]
+
     def anular_venta(
         self,
         codigo: str,
@@ -110,7 +129,7 @@ class ControladorAdministracion:
 
         venta_encontrada = None
 
-        for venta in self.__ventas:
+        for venta in self.listar_ventas():
             if venta.codigo == codigo:
                 venta_encontrada = venta
                 break
@@ -152,7 +171,7 @@ class ControladorAdministracion:
         """Devuelve las ventas que tienen una anulación registrada."""
 
         return [
-            venta for venta in self.__ventas
+            venta for venta in self.listar_ventas()
             if venta.codigo in self.__ventas_anuladas
         ]
 
@@ -173,6 +192,8 @@ class ControladorAdministracion:
             raise TypeError("La reserva debe tener un código.")
 
         gerente.autorizar_descuento_especial(reserva, porcentaje)
+        if hasattr(reserva, "establecer_descuento_especial"):
+            reserva.establecer_descuento_especial(porcentaje)
 
         self.__descuentos_especiales[reserva.codigo] = {
             "porcentaje": porcentaje,
@@ -211,6 +232,8 @@ class ControladorAdministracion:
         gerente.autorizar_estado_emergencia(activo)
 
         self.__estado_emergencia = activo
+        if self.__gestor is not None:
+            self.__gestor.establecer_estado_emergencia(activo)
 
         return self.__estado_emergencia
 
@@ -348,3 +371,5 @@ class ControladorAdministracion:
         self.__ventas_anuladas = anulaciones_restauradas
         self.__descuentos_especiales = descuentos_restaurados
         self.__estado_emergencia = emergencia
+        if self.__gestor is not None:
+            self.__gestor.establecer_estado_emergencia(emergencia)

@@ -11,18 +11,22 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QMessageBox,
-    QHeaderView
+    QHeaderView, QAbstractItemView
 )
 
 from modelo.metodo_pago import MetodoPago
+from modelo.pago import Pago
+from modelo.estado_reserva import EstadoReserva
 
 
 class VistaPagos(QWidget):
 
-    def __init__(self, controlador=None):
+    def __init__(self, controlador=None, controlador_reservas=None):
         super().__init__()
 
         self.__controlador = controlador
+        self.__controlador_reservas = controlador_reservas
+        self.setObjectName("pagina_reservas")
 
         self.setWindowTitle("AeroChinquihue - Gestión de pagos")
         self.resize(850, 550)
@@ -35,11 +39,11 @@ class VistaPagos(QWidget):
     def __crear_interfaz(self):
 
         layout_principal = QVBoxLayout()
+        layout_principal.setContentsMargins(24, 20, 24, 20)
+        layout_principal.setSpacing(10)
 
         titulo = QLabel("GESTIÓN DE PAGOS")
-        titulo.setStyleSheet(
-            "font-size: 22px; font-weight: bold;"
-        )
+        titulo.setObjectName("titulo_pagina")
 
         layout_principal.addWidget(titulo)
 
@@ -60,7 +64,8 @@ class VistaPagos(QWidget):
             )
 
         self.input_monto = QLineEdit()
-        self.input_monto.setPlaceholderText("Monto en CLP")
+        self.input_monto.setPlaceholderText("Monto calculado en CLP")
+        self.input_monto.setReadOnly(True)
 
         self.input_referencia = QLineEdit()
         self.input_referencia.setPlaceholderText(
@@ -102,32 +107,50 @@ class VistaPagos(QWidget):
             QHeaderView.ResizeMode.Stretch
         )
 
-        layout_principal.addWidget(self.tabla)
+        self.tabla.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.tabla.setAlternatingRowColors(True)
+        layout_principal.addWidget(self.tabla, 1)
 
         self.setLayout(layout_principal)
 
     def __conectar_eventos(self):
+        self.input_reserva.textChanged.connect(self.actualizar_monto)
 
         self.boton_registrar.clicked.connect(
             self.registrar_pago
         )
 
-    def registrar_pago(self):
+    def preparar_reserva(self, codigo: str) -> None:
+        self.input_reserva.setText(codigo)
+        self.actualizar_monto()
 
-        if self.__controlador is None:
-            QMessageBox.warning(
-                self,
-                "Controlador no disponible",
-                "La vista todavía no está conectada al controlador."
-            )
+    def actualizar_monto(self) -> None:
+        reserva = self.__controlador_reservas.gestor.buscar_reserva(self.input_reserva.text()) if self.__controlador_reservas else None
+        if reserva is None:
+            self.input_monto.clear()
             return
+        self.input_monto.setText(str(reserva.calcular_total()))
+        self.input_codigo.setText(f"PAG-{reserva.codigo}")
 
-        QMessageBox.information(
-            self,
-            "Integración pendiente",
-            "La interfaz está preparada. Falta conectar "
-            "la operación con la reserva y el controlador de pagos."
-        )
+    def registrar_pago(self):
+        if self.__controlador is None or self.__controlador_reservas is None:
+            QMessageBox.warning(self, "Error", "No se ha conectado el controlador.")
+            return
+        reserva = self.__controlador_reservas.gestor.buscar_reserva(self.input_reserva.text())
+        if reserva is None or reserva.estado != EstadoReserva.CONFIRMADA:
+            QMessageBox.warning(self, "Error", "Seleccione una reserva confirmada.")
+            return
+        try:
+            pago = None
+            if reserva.calcular_total() > 0 and self.__controlador.buscar_pago_reserva(reserva.codigo) is None:
+                pago = Pago(self.input_codigo.text().strip(), self.combo_metodo.currentData(),
+                            reserva.calcular_total(), referencia=self.input_referencia.text().strip() or None)
+            venta = self.__controlador.cobrar_reserva(reserva, pago)
+            self.actualizar_tabla()
+            self.input_referencia.clear()
+            QMessageBox.information(self, "Venta registrada", f"Venta {venta.codigo}: ${venta.monto_clp:,}")
+        except (ValueError, TypeError) as error:
+            QMessageBox.warning(self, "Error", str(error))
 
     def actualizar_tabla(self):
 
@@ -145,7 +168,7 @@ class VistaPagos(QWidget):
 
             datos = [
                 pago.codigo,
-                "-",
+                self.__controlador.codigo_reserva_pago(pago.codigo) or "-",
                 pago.metodo.value,
                 f"${pago.monto_clp:,}",
                 pago.estado.value,

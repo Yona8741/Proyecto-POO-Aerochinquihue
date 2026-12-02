@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QDialog, QDialogButtonBox
+from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QDialog, QDialogButtonBox, QMessageBox
 from controlador.controlador_vuelos import ControladorVuelos
 from vista.vista_principal import VistaPrincipal
 from vista.vista_vuelos import VistaVuelos
@@ -9,12 +9,24 @@ from controlador.controlador_reservas import ControladorReservas
 from vista.vista_reservas import VistaReservas
 from vista.vista_encomiendas import VistaEncomiendas
 from vista.dialogo_clientes import DialogoClientes
+from controlador.controlador_pagos import ControladorPagos
+from controlador.controlador_administracion import ControladorAdministracion
+from modelo.gerente import Gerente
+from modelo.estado_reserva import EstadoReserva
+from vista.vista_pagos import VistaPagos
+from vista.vista_administracion import VistaAdministracion
 
 class VentanaPrincipal(QMainWindow):
-    def __init__(self, controlador: ControladorVuelos) -> None:
+    def __init__(self, controlador: ControladorVuelos, gestor=None, pagos=None, administracion=None, repositorio=None) -> None:
         super().__init__()
         self.controlador = controlador
-        self.controlador_reservas = ControladorReservas(sistema=controlador.sistema)
+        self.controlador_reservas = ControladorReservas(gestor=gestor, sistema=controlador.sistema)
+        self.controlador_pagos = pagos if pagos is not None else ControladorPagos()
+        self.controlador_reservas.controlador_pagos = self.controlador_pagos
+        self.controlador_administracion = administracion if administracion is not None else ControladorAdministracion(
+            controlador.sistema, controlador_pagos=self.controlador_pagos, gestor=self.controlador_reservas.gestor)
+        self.gerente = Gerente("GER-001", "Gerencia AeroChinquihue")
+        self.repositorio = repositorio
         self.setWindowTitle("AeroChinquihue")
         self.resize(1280, 720)
         self.setMinimumSize(1000, 600)
@@ -61,6 +73,11 @@ class VentanaPrincipal(QMainWindow):
         distribucion.addWidget(titulo)
         distribucion.addStretch()
         distribucion.addWidget(subtitulo)
+        if self.repositorio is not None:
+            boton_guardar = QPushButton("Guardar datos")
+            boton_guardar.setObjectName("boton_menu")
+            boton_guardar.clicked.connect(lambda: self.guardar_datos())
+            distribucion.addWidget(boton_guardar)
     def crear_menu_lateral(self) -> None:
         distribucion = QVBoxLayout(self.menu_lateral)
         distribucion.setContentsMargins(15, 20, 15, 20)
@@ -89,7 +106,7 @@ class VentanaPrincipal(QMainWindow):
             if opcion == "Inicio":
                 pagina = VistaPrincipal(self.controlador)
             elif opcion == "Vuelos":
-                pagina = VistaVuelos(self.controlador)
+                pagina = VistaVuelos(self.controlador, self.controlador_administracion, self.gerente)
             elif opcion == "Destinos":
                 pagina = VistaDestinos(self.controlador)
             elif opcion == "Aeronaves":
@@ -97,9 +114,15 @@ class VentanaPrincipal(QMainWindow):
             elif opcion == "Reservas":
                 pagina = VistaReservas(self.controlador_reservas, self.controlador)
                 pagina.btn_clientes.clicked.connect(self.abrir_clientes)
+                pagina.solicitar_pago.connect(self.abrir_pago)
             elif opcion == "Encomiendas":
                 pagina = VistaEncomiendas(self.controlador_reservas, self.controlador)
                 pagina.btn_clientes.clicked.connect(self.abrir_clientes)
+                pagina.solicitar_pago.connect(self.abrir_pago)
+            elif opcion == "Pagos":
+                pagina = VistaPagos(self.controlador_pagos, self.controlador_reservas)
+            elif opcion == "Administración":
+                pagina = VistaAdministracion(self.controlador_administracion, self.gerente, self.controlador_reservas.gestor)
             else:
                 pagina = QWidget()
                 distribucion_pagina = QVBoxLayout(pagina)
@@ -115,9 +138,38 @@ class VentanaPrincipal(QMainWindow):
             self.paginas[nombre].actualizar_datos()
         elif nombre in ("Reservas", "Encomiendas"):
             self.paginas[nombre].actualizar()
+        elif nombre == "Pagos":
+            self.paginas[nombre].actualizar_tabla()
+        elif nombre == "Administración":
+            self.paginas[nombre].actualizar()
         self.contenedor_paginas.setCurrentWidget(self.paginas[nombre])
         for opcion, boton in self.botones.items():
             boton.setChecked(opcion == nombre)
+    def abrir_pago(self, codigo: str) -> None:
+        reserva = self.controlador_reservas.gestor.buscar_reserva(codigo)
+        if reserva is None or reserva.estado != EstadoReserva.CONFIRMADA:
+            QMessageBox.warning(self, "Pago", "Debe confirmar la reserva antes de registrar el pago.")
+            return
+        self.cambiar_pagina("Pagos")
+        self.paginas["Pagos"].preparar_reserva(codigo)
+    def guardar_datos(self, mostrar: bool = True) -> bool:
+        if self.repositorio is None:
+            return True
+        try:
+            self.repositorio.guardar(self.controlador.sistema, self.controlador_pagos.listar_pagos(),
+                self.controlador_pagos.listar_ventas(), self.controlador_administracion.exportar_estado(),
+                self.controlador_reservas.gestor, self.controlador_pagos.exportar_enlaces())
+        except Exception as error:
+            QMessageBox.critical(self, "Error de guardado", str(error))
+            return False
+        if mostrar:
+            QMessageBox.information(self, "Datos guardados", "Los registros se guardaron correctamente.")
+        return True
+    def closeEvent(self, evento) -> None:
+        if self.guardar_datos(False):
+            evento.accept()
+        else:
+            evento.ignore()
     def abrir_clientes(self) -> None:
         dialogo = QDialog(self)
         dialogo.setWindowTitle("Gestión de clientes")

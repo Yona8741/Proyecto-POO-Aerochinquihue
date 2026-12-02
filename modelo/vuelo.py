@@ -123,6 +123,30 @@ class Vuelo:
         self.__fecha = fecha
         self.__hora = hora
         self.__estado = EstadoVuelo.REPROGRAMADO
+    def cambiar_estado(self, estado: EstadoVuelo) -> None:
+        from modelo.estado_reserva import EstadoReserva
+        if not isinstance(estado, EstadoVuelo):
+            raise TypeError("El estado no es válido.")
+        transiciones = {
+            EstadoVuelo.PROGRAMADO: (EstadoVuelo.EN_SERVICIO, EstadoVuelo.CANCELADO),
+            EstadoVuelo.REPROGRAMADO: (EstadoVuelo.EN_SERVICIO, EstadoVuelo.CANCELADO),
+            EstadoVuelo.EN_SERVICIO: (EstadoVuelo.FINALIZADO,),
+        }
+        if estado not in transiciones.get(self.__estado, ()):
+            raise ValueError("La transición de estado no está permitida.")
+        if estado == EstadoVuelo.CANCELADO and any(r.estado != EstadoReserva.CANCELADA for r in self.__reservas):
+            raise ValueError("El vuelo tiene reservas activas.")
+        if estado == EstadoVuelo.FINALIZADO:
+            from modelo.reserva_pasaje import ReservaPasaje
+            for reserva in self.__reservas:
+                if isinstance(reserva, ReservaPasaje) and reserva.estado == EstadoReserva.CONFIRMADA:
+                    reserva.cliente.registrar_vuelo_completado()
+        self.__estado = estado
+    def restaurar_estado(self, estado: EstadoVuelo) -> None:
+        # Exclusivo para reconstrucción desde el archivo persistente.
+        if not isinstance(estado, EstadoVuelo):
+            raise TypeError("El estado no es válido.")
+        self.__estado = estado
     def agregar_reserva(self, reserva: object) -> bool:
         from modelo.reserva import Reserva
         if not isinstance(reserva, Reserva) or reserva.vuelo is not self:

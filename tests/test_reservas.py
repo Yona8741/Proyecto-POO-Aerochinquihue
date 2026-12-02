@@ -58,7 +58,9 @@ def test_descuento_frecuente_sin_acumular_con_emergencia() -> None:
     )
     reserva = ReservaPasaje("RES-2", cliente_frecuente_emergencia, vuelo, "2")
     pct = reserva.obtener_porcentaje_descuento()
-    assert pct == Decimal("0.20")
+    assert pct == Decimal("0.10")
+    reserva.establecer_emergencia(True)
+    assert reserva.obtener_porcentaje_descuento() == Decimal("1")
 
 
 def test_encomienda_cotizacion_y_controlador() -> None:

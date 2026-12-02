@@ -116,6 +116,68 @@ class ControladorPagos:
 
         return True
 
+    def reserva_facturada(self, codigo: str) -> bool:
+        return codigo in self.__pagos_por_reserva or codigo in self.__ventas_por_reserva
+
+    def buscar_pago_reserva(self, codigo: str) -> Pago | None:
+        return self.__pagos_por_reserva.get(codigo)
+
+    def buscar_venta_reserva(self, codigo: str) -> Venta | None:
+        return self.__ventas_por_reserva.get(codigo)
+
+    def codigo_reserva_pago(self, codigo_pago: str) -> str:
+        return next((codigo for codigo, pago in self.__pagos_por_reserva.items() if pago.codigo == codigo_pago), "")
+
+    def cobrar_reserva(self, reserva: Reserva, pago: Pago | None = None) -> Venta:
+        if not isinstance(reserva, Reserva) or reserva.estado != EstadoReserva.CONFIRMADA:
+            raise ValueError("La reserva debe estar confirmada.")
+        if self.buscar_venta_reserva(reserva.codigo) is not None:
+            raise ValueError("La reserva ya tiene una venta registrada.")
+        total = int(reserva.calcular_precio_final())
+        if total == 0:
+            if pago is not None:
+                raise ValueError("Una reserva gratuita no necesita pago.")
+        elif self.buscar_pago_reserva(reserva.codigo) is None:
+            if pago is None or not self.registrar_pago(reserva, pago):
+                raise ValueError("No fue posible registrar el pago. Verifique el código y monto.")
+        elif pago is not None:
+            raise ValueError("La reserva ya tiene un pago registrado.")
+        if not self.registrar_venta(reserva):
+            raise ValueError("No fue posible registrar la venta.")
+        return self.buscar_venta_reserva(reserva.codigo)
+
+    def exportar_enlaces(self) -> dict:
+        return {
+            "pagos": {codigo: pago.codigo for codigo, pago in self.__pagos_por_reserva.items()},
+            "ventas": {codigo: venta.codigo for codigo, venta in self.__ventas_por_reserva.items()}
+        }
+
+    def restaurar_registros(self, pagos: list[Pago], ventas: list[Venta], enlaces: dict, gestor) -> None:
+        mapa_pagos = {p.codigo: p for p in pagos}
+        mapa_ventas = {v.codigo: v for v in ventas}
+        if len(mapa_pagos) != len(pagos) or len(mapa_ventas) != len(ventas):
+            raise ValueError("Existen códigos de pago o venta duplicados.")
+        asociados_p = {}
+        asociados_v = {}
+        for codigo, identificador in enlaces.get("pagos", {}).items():
+            reserva = gestor.buscar_reserva(codigo)
+            pago = mapa_pagos[identificador]
+            if reserva is None or not pago.esta_pagado() or pago.monto_clp != int(reserva.calcular_precio_final()):
+                raise ValueError("Pago asociado a una reserva inválida.")
+            asociados_p[codigo] = pago
+        for codigo, identificador in enlaces.get("ventas", {}).items():
+            reserva = gestor.buscar_reserva(codigo)
+            venta = mapa_ventas[identificador]
+            if reserva is None or venta.monto_clp != int(reserva.calcular_precio_final()) or (venta.monto_clp > 0 and codigo not in asociados_p):
+                raise ValueError("Venta asociada a una reserva inválida.")
+            asociados_v[codigo] = venta
+        if len(set(enlaces.get("pagos", {}).values())) != len(asociados_p) or len(set(enlaces.get("ventas", {}).values())) != len(asociados_v):
+            raise ValueError("Existen pagos o ventas asociados más de una vez.")
+        self.__pagos = pagos.copy()
+        self.__ventas = ventas.copy()
+        self.__pagos_por_reserva = asociados_p
+        self.__ventas_por_reserva = asociados_v
+
     def listar_pagos(self) -> list[Pago]:
         """Devuelve una copia de los pagos registrados."""
         return self.__pagos.copy()
@@ -147,4 +209,3 @@ class ControladorPagos:
                 return venta
 
         return None
-

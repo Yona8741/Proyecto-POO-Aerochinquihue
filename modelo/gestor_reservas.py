@@ -12,6 +12,18 @@ class GestorReservas:
     def __init__(self) -> None:
         self.__clientes: dict[str, Cliente] = {}
         self.__reservas: dict[str, Reserva] = {}
+        self.__estado_emergencia = False
+
+    @property
+    def estado_emergencia(self) -> bool:
+        return self.__estado_emergencia
+
+    def establecer_estado_emergencia(self, activo: bool) -> None:
+        if not isinstance(activo, bool):
+            raise TypeError("El estado de emergencia debe ser booleano.")
+        self.__estado_emergencia = activo
+        for reserva in self.__reservas.values():
+            reserva.establecer_emergencia(activo)
 
     def _redondear_clp(self, monto: Decimal) -> Decimal:
         if not isinstance(monto, Decimal):
@@ -88,6 +100,7 @@ class GestorReservas:
     def __guardar_reserva(self, reserva: Reserva, confirmar_inmediatamente: bool) -> Reserva:
         if not reserva.vuelo.acepta_reservas():
             raise ValueError("El vuelo no acepta reservas.")
+        reserva.establecer_emergencia(self.__estado_emergencia)
         if confirmar_inmediatamente:
             reserva.confirmar()
         elif not reserva.vuelo.agregar_reserva(reserva):

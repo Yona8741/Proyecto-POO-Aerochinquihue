@@ -8,7 +8,7 @@ from modelo.vuelo import Vuelo
 
 class Reserva(ABC):
     DESCUENTO_FRECUENTE = Decimal("0.10")
-    DESCUENTO_EMERGENCIA = Decimal("0.20")
+    DESCUENTO_EMERGENCIA = Decimal("1")
 
     def __init__(self, codigo: str, cliente: Cliente, vuelo: Vuelo) -> None:
         if not isinstance(codigo, str) or not codigo.strip():
@@ -23,6 +23,9 @@ class Reserva(ABC):
         self.__vuelo = vuelo
         self.__estado = EstadoReserva.PENDIENTE
         self.__precio_congelado: Decimal | None = None
+        self.__descuento_especial = Decimal("0")
+        self.__estado_emergencia = False
+        self.__descuento_congelado: Decimal | None = None
 
     @property
     def codigo(self) -> str:
@@ -49,14 +52,46 @@ class Reserva(ABC):
             monto = Decimal(str(monto))
         return monto.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
 
+    @property
+    def descuento_especial(self) -> Decimal:
+        return self.__descuento_especial
+    @property
+    def estado_emergencia(self) -> bool:
+        return self.__estado_emergencia
+    def establecer_descuento_especial(self, porcentaje: Decimal) -> None:
+        if self.__estado != EstadoReserva.PENDIENTE:
+            raise ValueError("El descuento solo puede modificarse antes de confirmar.")
+        porcentaje = Decimal(str(porcentaje))
+        if not porcentaje.is_finite() or not Decimal("0") <= porcentaje <= Decimal("100"):
+            raise ValueError("El descuento debe estar entre 0 y 100%.")
+        self.__descuento_especial = porcentaje / Decimal("100")
+    def establecer_emergencia(self, activo: bool) -> None:
+        if not isinstance(activo, bool):
+            raise TypeError("El estado de emergencia debe ser booleano.")
+        if self.__estado == EstadoReserva.PENDIENTE:
+            self.__estado_emergencia = activo
+    def restaurar_precio(self, precio: Decimal | None, descuento: Decimal | None = None) -> None:
+        if self.__estado == EstadoReserva.PENDIENTE or (precio is None and self.__estado == EstadoReserva.CONFIRMADA):
+            raise ValueError("Precio histórico incompatible con el estado.")
+        if precio is not None and (not precio.is_finite() or precio < 0 or precio != precio.to_integral_value()):
+            raise ValueError("Precio histórico inválido.")
+        if descuento is not None and (not descuento.is_finite() or not Decimal("0") <= descuento <= Decimal("1")):
+            raise ValueError("Descuento histórico inválido.")
+        self.__precio_congelado = precio
+        self.__descuento_congelado = descuento
+    def calcular_total(self) -> int:
+        return int(self.calcular_precio_final())
     def obtener_porcentaje_descuento(self) -> Decimal:
-        mayor_descuento = Decimal("0")
+        if self.__descuento_congelado is not None:
+            return self.__descuento_congelado
+        mayor_descuento = self.__descuento_especial
 
         if self.__cliente.es_cliente_frecuente():
             if self.DESCUENTO_FRECUENTE > mayor_descuento:
                 mayor_descuento = self.DESCUENTO_FRECUENTE
 
-        if self.__cliente.es_personal_emergencias:
+        from modelo.reserva_pasaje import ReservaPasaje
+        if self.__estado_emergencia and isinstance(self, ReservaPasaje) and self.__cliente.es_personal_emergencias:
             if self.DESCUENTO_EMERGENCIA > mayor_descuento:
                 mayor_descuento = self.DESCUENTO_EMERGENCIA
 
@@ -75,7 +110,7 @@ class Reserva(ABC):
         pass
 
     def calcular_precio_final(self) -> Decimal:
-        if self.__estado == EstadoReserva.CONFIRMADA and self.__precio_congelado is not None:
+        if self.__precio_congelado is not None:
             return self.__precio_congelado
 
         base = self._redondear_clp(self.calcular_precio_base())
@@ -95,6 +130,7 @@ class Reserva(ABC):
             self._liberar_capacidad()
             raise ValueError("No fue posible asociar la reserva con el vuelo.")
         self.__precio_congelado = precio
+        self.__descuento_congelado = self.obtener_porcentaje_descuento()
         self.__estado = EstadoReserva.CONFIRMADA
 
     def cancelar(self) -> None:

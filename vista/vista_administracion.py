@@ -18,11 +18,13 @@ from PySide6.QtCore import QDate
 
 class VistaAdministracion(QWidget):
 
-    def __init__(self, controlador=None, gerente=None):
+    def __init__(self, controlador=None, gerente=None, gestor=None):
         super().__init__()
 
         self.__controlador = controlador
         self.__gerente = gerente
+        self.__gestor = gestor
+        self.setObjectName("pagina_reservas")
 
         self.setWindowTitle("AeroChinquihue - Administración")
         self.resize(1000, 650)
@@ -33,11 +35,11 @@ class VistaAdministracion(QWidget):
 
     def __crear_interfaz(self):
         layout_principal = QVBoxLayout()
+        layout_principal.setContentsMargins(24, 20, 24, 20)
+        layout_principal.setSpacing(10)
 
         titulo = QLabel("GESTIÓN DE ADMINISTRACIÓN")
-        titulo.setStyleSheet(
-            "font-size: 22px; font-weight: bold;"
-        )
+        titulo.setObjectName("titulo_pagina")
         layout_principal.addWidget(titulo)
 
         # Selector de fecha
@@ -60,7 +62,7 @@ class VistaAdministracion(QWidget):
 
         self.boton_ventas = QPushButton("Consultar ventas")
         self.boton_total = QPushButton("Consultar total")
-        self.boton_vuelos = QPushButton("Vuelos en servicio")
+        self.boton_vuelos = QPushButton("Vuelos operativos")
 
         layout_botones.addWidget(self.boton_ventas)
         layout_botones.addWidget(self.boton_total)
@@ -73,9 +75,12 @@ class VistaAdministracion(QWidget):
 
         self.boton_anular = QPushButton("Anular venta seleccionada")
         self.boton_emergencia = QPushButton("Activar emergencia")
+        self.boton_descuento = QPushButton("Autorizar descuento")
+        self.boton_descuento.clicked.connect(self.autorizar_descuento)
 
         layout_administracion.addWidget(self.boton_anular)
         layout_administracion.addWidget(self.boton_emergencia)
+        layout_administracion.addWidget(self.boton_descuento)
 
         layout_principal.addLayout(layout_administracion)
 
@@ -189,6 +194,29 @@ class VistaAdministracion(QWidget):
                 "Estado de emergencia: DESACTIVADO"
             )
 
+    def actualizar(self):
+        self.__actualizar_boton_emergencia()
+        self.consultar_ventas()
+
+    def autorizar_descuento(self):
+        if not self.__validar_conexion() or not self.__validar_gerente() or self.__gestor is None:
+            return
+        codigo, aceptado = QInputDialog.getText(self, "Descuento excepcional", "Código de reserva pendiente:")
+        if not aceptado:
+            return
+        reserva = self.__gestor.buscar_reserva(codigo)
+        if reserva is None:
+            QMessageBox.warning(self, "Error", "No existe la reserva.")
+            return
+        porcentaje, aceptado = QInputDialog.getDouble(self, "Descuento excepcional", "Porcentaje:", 10, 0.01, 100, 2)
+        if not aceptado:
+            return
+        try:
+            self.__controlador.aplicar_descuento_especial(reserva, self.__gerente, porcentaje)
+            QMessageBox.information(self, "Descuento autorizado", "El nuevo importe se aplicará al confirmar la reserva.")
+        except (ValueError, TypeError) as error:
+            QMessageBox.warning(self, "Error", str(error))
+
     def consultar_ventas(self):
         if not self.__validar_conexion():
             return
@@ -263,7 +291,7 @@ class VistaAdministracion(QWidget):
 
         try:
             fecha = self.__obtener_fecha()
-            vuelos = self.__controlador.vuelos_en_servicio(fecha)
+            vuelos = self.__controlador.vuelos_operativos(fecha)
 
             self.tabla.setRowCount(0)
 
@@ -274,9 +302,9 @@ class VistaAdministracion(QWidget):
                 datos = [
                     "Vuelo",
                     vuelo.codigo,
-                    str(vuelo.destino),
+                    vuelo.destino.nombre,
                     vuelo.estado.value,
-                    "-"
+                    f"{vuelo.asientos_disponibles()} asientos / {vuelo.carga_disponible_kg()} kg"
                 ]
 
                 for columna, dato in enumerate(datos):
@@ -287,7 +315,7 @@ class VistaAdministracion(QWidget):
                     )
 
             self.label_total.setText(
-                f"Vuelos en servicio: {len(vuelos)}"
+                f"Vuelos operativos: {len(vuelos)}"
             )
 
         except Exception as error:
@@ -304,9 +332,9 @@ class VistaAdministracion(QWidget):
         if not self.__validar_gerente():
             return
 
-        fila = self.tabla.currentRow()
+        filas = self.tabla.selectionModel().selectedRows()
 
-        if fila < 0:
+        if not filas:
             QMessageBox.warning(
                 self,
                 "Seleccionar venta",
@@ -314,6 +342,7 @@ class VistaAdministracion(QWidget):
             )
             return
 
+        fila = filas[0].row()
         tipo = self.tabla.item(fila, 0).text()
 
         if tipo != "Venta":

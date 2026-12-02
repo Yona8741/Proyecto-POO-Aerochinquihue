@@ -90,8 +90,7 @@ class VistaEncomiendas(QWidget):
         self.btn_cancelar = QPushButton("Cancelar")
         self.btn_limpiar = QPushButton("Limpiar")
         self.btn_ir_pago = QPushButton("Enviar a pago")
-        self.btn_ir_pago.setEnabled(False)
-        self.btn_ir_pago.setToolTip("Pendiente de integración del módulo de pagos.")
+        self.btn_ir_pago.setEnabled(True)
 
         self.btn_cotizar.clicked.connect(self._on_cotizar)
         self.btn_crear.clicked.connect(self._on_crear)
@@ -296,6 +295,7 @@ class VistaEncomiendas(QWidget):
                 observacion=self.txt_observacion.text().strip(),
                 fecha_entrega_estimada=self.date_entrega.date().toPython(),
             )
+            temp.establecer_emergencia(self._controlador_reservas.gestor.estado_emergencia)
             total = temp.calcular_precio_final()
             self.lbl_cotizacion.setText(f"Cotización estimada: ${total}")
         except (ValueError, TypeError):

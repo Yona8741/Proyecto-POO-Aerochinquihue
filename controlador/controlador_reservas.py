@@ -18,6 +18,7 @@ class ControladorReservas:
         self.__gestor = gestor if gestor is not None else GestorReservas()
         self.__vuelos: dict[str, Vuelo] = {}
         self.__sistema = sistema
+        self.controlador_pagos = None
         if vuelos is not None:
             self.cargar_vuelos(vuelos)
 
@@ -150,6 +151,8 @@ class ControladorReservas:
         return self._serializar_reserva(reserva)
 
     def cancelar_reserva(self, codigo_reserva: str) -> dict[str, Any]:
+        if self.controlador_pagos is not None and self.controlador_pagos.reserva_facturada(codigo_reserva.strip()):
+            raise ValueError("La reserva tiene un pago o venta registrado; requiere gestión administrativa.")
         self.__gestor.cancelar_reserva(codigo_reserva)
         reserva = self.__gestor.buscar_reserva(codigo_reserva)
         if reserva is None:
