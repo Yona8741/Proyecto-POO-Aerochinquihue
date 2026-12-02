@@ -93,7 +93,7 @@ class GestorReservas:
             destinatario=destinatario,
             tipo_bulto=tipo_bulto,
             observacion=observacion,
-            fecha_entrega_estimada=fecha_entrega_estimada,
+            fecha_entrega_estimada=fecha_entrega_estimada if fecha_entrega_estimada is not None else vuelo.fecha,
         )
         return self.__guardar_reserva(reserva, confirmar_inmediatamente)
 

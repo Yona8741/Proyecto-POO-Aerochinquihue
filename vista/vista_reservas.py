@@ -165,6 +165,10 @@ class VistaReservas(QWidget):
                 else getattr(destino, "nombre", str(destino))
             )
             etiqueta = f"{codigo} - {nombre_destino}".strip(" -")
+            if not es_dict:
+                etiqueta += f" | {vuelo.fecha:%d/%m} {vuelo.hora:%H:%M}"
+            if not es_dict:
+                etiqueta += f" | {vuelo.asientos_disponibles()} libres"
             self.cmb_vuelo.addItem(etiqueta, codigo)
 
         if actual:

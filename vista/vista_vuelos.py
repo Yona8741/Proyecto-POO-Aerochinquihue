@@ -3,13 +3,17 @@ from controlador.controlador_vuelos import ControladorVuelos
 from PySide6.QtWidgets import QDialog, QFormLayout, QLineEdit, QComboBox, QDateEdit, QTimeEdit, QDialogButtonBox, QMessageBox
 from PySide6.QtCore import QDate, QTime
 from modelo.vuelo import Vuelo
+from modelo.estado_vuelo import EstadoVuelo
+from PySide6.QtWidgets import QInputDialog
 from PySide6.QtWidgets import QCheckBox
 from vista.utilidades import normalizar_texto
 
 class VistaVuelos(QWidget):
-    def __init__(self, controlador: ControladorVuelos) -> None:
+    def __init__(self, controlador: ControladorVuelos, administracion=None, gerente=None) -> None:
         super().__init__()
         self.controlador = controlador
+        self.administracion = administracion
+        self.gerente = gerente
         self.crear_interfaz()
         self.actualizar_datos()
     def crear_interfaz(self) -> None:
@@ -38,6 +42,10 @@ class VistaVuelos(QWidget):
         botones.addWidget(self.boton_registrar)
         botones.addWidget(self.boton_reprogramar)
         botones.addWidget(self.boton_eliminar)
+        self.boton_estado = QPushButton("Cambiar estado")
+        self.boton_estado.setObjectName("boton_actualizar")
+        self.boton_estado.clicked.connect(self.cambiar_estado_vuelo)
+        botones.addWidget(self.boton_estado)
         botones.addStretch()
         distribucion.addLayout(botones)
 #Filtro de vuelos
@@ -68,8 +76,8 @@ class VistaVuelos(QWidget):
 #Tabla de vuelos
         self.tabla = QTableWidget()
         self.tabla.setObjectName("tabla_vuelos")
-        self.tabla.setColumnCount(6)
-        self.tabla.setHorizontalHeaderLabels(["Código", "Destino", "Fecha", "Hora", "Aeronave", "Estado"])
+        self.tabla.setColumnCount(9)
+        self.tabla.setHorizontalHeaderLabels(["Código", "Destino", "Fecha", "Hora", "Aeronave", "Estado", "Asientos libres", "Carga libre (kg)", "Tipo"])
         self.tabla.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.tabla.verticalHeader().setVisible(False)
         self.tabla.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -102,6 +110,9 @@ class VistaVuelos(QWidget):
             self.tabla.setItem(fila, 3, QTableWidgetItem(vuelo.hora.strftime("%H:%M")))
             self.tabla.setItem(fila, 4, QTableWidgetItem(vuelo.avion.matricula))
             self.tabla.setItem(fila, 5, QTableWidgetItem(vuelo.estado.name))
+            self.tabla.setItem(fila, 6, QTableWidgetItem(str(vuelo.asientos_disponibles())))
+            self.tabla.setItem(fila, 7, QTableWidgetItem(str(vuelo.carga_disponible_kg())))
+            self.tabla.setItem(fila, 8, QTableWidgetItem("Extraordinario" if vuelo.extraordinario else "Regular"))
         self.contador_resultados.setText(f"Mostrando {len(vuelos)} de {total} vuelos")
     def registrar_vuelo(self) -> None:
 #Creación del formulario
@@ -132,6 +143,9 @@ class VistaVuelos(QWidget):
         distribucion.addRow("Aeronave:", avion)
         distribucion.addRow("Fecha:", fecha)
         distribucion.addRow("Hora:", hora)
+        extraordinario = QCheckBox("Vuelo extraordinario")
+        extraordinario.setEnabled(self.administracion is not None and self.gerente is not None)
+        distribucion.addRow(extraordinario)
 #Botones del formulario
         botones = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         botones.button(QDialogButtonBox.StandardButton.Ok).setText("Registrar")
@@ -145,11 +159,17 @@ class VistaVuelos(QWidget):
                 QMessageBox.warning(self, "Error", "Debe completar todos los campos.")
                 continue
             try:
-                vuelo = Vuelo(codigo.text().strip(), destino.currentData(), avion.currentData(), fecha.date().toPython(), hora.time().toPython())
+                vuelo = Vuelo(codigo.text().strip(), destino.currentData(), avion.currentData(), fecha.date().toPython(), hora.time().toPython(), extraordinario=extraordinario.isChecked())
             except (ValueError, TypeError) as error:
                 QMessageBox.warning(self, "Error", str(error))
                 continue
-            if self.controlador.registrar_vuelo(vuelo):
+            try:
+                registrado = (self.administracion.registrar_vuelo_extraordinario(vuelo, self.gerente)
+                               if vuelo.extraordinario else self.controlador.registrar_vuelo(vuelo))
+            except (ValueError, TypeError) as error:
+                QMessageBox.warning(self, "Error", str(error))
+                continue
+            if registrado:
                 self.actualizar_datos()
                 QMessageBox.information(self, "Registro exitoso", "El vuelo fue registrado correctamente.")
                 break
@@ -200,6 +220,25 @@ class VistaVuelos(QWidget):
                 QMessageBox.information(self, "Actualización exitosa", "El vuelo fue reprogramado correctamente.")
                 break
             QMessageBox.warning(self, "Error", "No se pudo reprogramar el vuelo.")
+    def cambiar_estado_vuelo(self) -> None:
+        vuelo = self.obtener_vuelo_seleccionado()
+        if vuelo is None:
+            return
+        opciones = {
+            EstadoVuelo.PROGRAMADO: ["EN_SERVICIO", "CANCELADO"],
+            EstadoVuelo.REPROGRAMADO: ["EN_SERVICIO", "CANCELADO"],
+            EstadoVuelo.EN_SERVICIO: ["FINALIZADO"]
+        }.get(vuelo.estado, [])
+        if not opciones:
+            QMessageBox.warning(self, "Estado", "El vuelo ya no admite cambios de estado.")
+            return
+        estado, aceptado = QInputDialog.getItem(self, "Estado del vuelo", "Nuevo estado:", opciones, 0, False)
+        if aceptado:
+            try:
+                vuelo.cambiar_estado(EstadoVuelo[estado])
+                self.actualizar_datos()
+            except (ValueError, TypeError) as error:
+                QMessageBox.warning(self, "Error", str(error))
     def eliminar_vuelo(self) -> None:
         vuelo = self.obtener_vuelo_seleccionado()
         if vuelo is None:

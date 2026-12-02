@@ -26,6 +26,7 @@ class VistaEncomiendas(QWidget):
         self._controlador_reservas = controlador_reservas
         self._controlador_vuelos = controlador_vuelos
         self._construir_ui()
+        self.cmb_vuelo.currentIndexChanged.connect(self._sugerir_entrega)
         self.actualizar()
 
     def _construir_ui(self) -> None:
@@ -178,6 +179,10 @@ class VistaEncomiendas(QWidget):
                 else getattr(destino, "nombre", str(destino))
             )
             etiqueta = f"{codigo} - {nombre_destino}".strip(" -")
+            if not es_dict:
+                etiqueta += f" | {vuelo.fecha:%d/%m} {vuelo.hora:%H:%M}"
+            if not es_dict:
+                etiqueta += f" | {vuelo.carga_disponible_kg()} kg libres"
             self.cmb_vuelo.addItem(etiqueta, codigo)
 
         if actual:
@@ -258,6 +263,15 @@ class VistaEncomiendas(QWidget):
                 if col in (3, 7):
                     celda.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 self.tabla.setItem(fila, col, celda)
+
+    def _sugerir_entrega(self) -> None:
+        if self._controlador_reservas is None:
+            return
+        vuelo = self._controlador_reservas.buscar_vuelo(self.cmb_vuelo.currentData())
+        if vuelo is not None:
+            fecha = QDate(vuelo.fecha.year, vuelo.fecha.month, vuelo.fecha.day)
+            self.date_entrega.setMinimumDate(fecha)
+            self.date_entrega.setDate(fecha)
 
     def _actualizar_cotizacion(self) -> None:
         codigo_vuelo = self.cmb_vuelo.currentData()

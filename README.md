@@ -119,10 +119,21 @@ Para ejecutar las pruebas gráficas:
 - feature/avance2-vuelos-gui: desarrollo de operaciones aéreas e interfaz gráfica.
 
 ## Estado del proyecto
-El módulo de operaciones aéreas y su interfaz gráfica se encuentran implementados.
+Integración de operaciones aéreas, clientes, reservas, encomiendas, pagos y administración.
 
-Pendientes de integración:
-- Pagos y ventas.
-- Administración.
-- Persistencia de datos mediante JSON.
-- Pruebas generales del sistema completo tras integrar pagos y persistencia.
+### Pagos y administración
+- Registro de pagos de reservas confirmadas, ventas normales y exentas, y consulta diaria.
+- Autorización de descuentos excepcionales antes de confirmar y estado de emergencia.
+- Registro de vuelos extraordinarios y consulta de disponibilidad.
+- Anulación administrativa de ventas con historial; no se ejecutan devoluciones monetarias.
+- El gerente de demostración no constituye un mecanismo de autenticación.
+
+### Persistencia
+- Los datos se guardan en `datos/registros.json` al pulsar Guardar datos y al cerrar la aplicación.
+- Se restauran destinos, aeronaves, vuelos, clientes, reservas, ocupación, precios históricos, pagos, ventas y registros administrativos.
+- El archivo se excluye de Git para no publicar información de clientes.
+- No eliminar el archivo para resolver errores sin crear antes una copia de respaldo.
+
+### Verificación pendiente
+- Ejecutar la suite completa y probar el flujo gráfico de principio a fin antes de fusionar.
+- Actualizar diagrama de clases, maquetas e informe para el Avance 3.
