@@ -8,7 +8,6 @@ from modelo.destino import Destino
 from modelo.avion import Cessna310
 from modelo.vuelo import Vuelo
 from modelo.estado_vuelo import EstadoVuelo
-from modelo.estado_reserva import EstadoReserva
 from modelo.estado_pago import EstadoPago
 from modelo.metodo_pago import MetodoPago
 from modelo.reserva import Reserva
@@ -59,12 +58,12 @@ class TestControladorPagos(unittest.TestCase):
             estado=EstadoVuelo.PROGRAMADO
         )
 
-    def crear_reserva(self, codigo="R-001", confirmar=True):
+    def crear_reserva(self, codigo="R-001", confirmar=True, asiento="1"):
         reserva = ReservaPasaje(
             codigo=codigo,
             cliente=self.cliente,
             vuelo=self.vuelo,
-            asiento="1"
+            asiento=asiento
         )
 
         if confirmar:
@@ -116,7 +115,7 @@ class TestControladorPagos(unittest.TestCase):
 
     def test_no_registrar_codigo_pago_duplicado(self):
         primera_reserva = self.crear_reserva("R-001")
-        segunda_reserva = self.crear_reserva("R-002")
+        segunda_reserva = self.crear_reserva("R-002", asiento="2")
 
         primer_pago = self.crear_pago("P-001")
         segundo_pago = self.crear_pago("P-001")

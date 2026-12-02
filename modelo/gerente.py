@@ -1,3 +1,4 @@
+
 from datetime import date, datetime
 
 from modelo.empleado import Empleado
@@ -11,9 +12,7 @@ class Gerente(Empleado):
     def obtener_rol(self) -> str:
         return "Gerente"
 
-    # Autorizar un vuelo extraordinario
     def autorizar_vuelo_extraordinario(self, vuelo) -> bool:
-
         if vuelo is None:
             raise ValueError("El vuelo no puede ser nulo.")
 
@@ -22,7 +21,6 @@ class Gerente(Empleado):
 
         return True
 
-    # Autorizar un descuento especial
     def autorizar_descuento_especial(
         self,
         reserva,
@@ -32,33 +30,56 @@ class Gerente(Empleado):
         if reserva is None:
             raise ValueError("La reserva no puede ser nula.")
 
-        if not hasattr(reserva, "calcular_total"):
+        if not callable(getattr(reserva, "calcular_precio_final", None)):
             raise TypeError("El objeto entregado no corresponde a una reserva válida.")
 
         if isinstance(porcentaje, bool) or not isinstance(porcentaje, (int, float)):
             raise TypeError("El porcentaje debe ser un número.")
 
-        if porcentaje < 0 or porcentaje > 100:
-            raise ValueError("El descuento debe estar entre 0 y 100.")
+        if porcentaje <= 0 or porcentaje > 100:
+            raise ValueError("El descuento debe ser mayor que 0 y no superar el 100%.")
 
         return True
 
-    # Consultar las ventas realizadas en una fecha
-    def consultar_ventas_diarias(self, fecha: date):
+    def autorizar_anulacion_venta(self, codigo: str, motivo: str) -> bool:
+        if not isinstance(codigo, str) or not codigo.strip():
+            raise ValueError("El código de venta no puede estar vacío.")
+
+        if not isinstance(motivo, str) or not motivo.strip():
+            raise ValueError("El motivo de anulación no puede estar vacío.")
+
+        return True
+
+    def autorizar_estado_emergencia(self, activo: bool) -> bool:
+        if not isinstance(activo, bool):
+            raise TypeError("El estado de emergencia debe ser True o False.")
+
+        return True
+
+    def consultar_ventas_diarias(self, fecha: date, controlador):
         if not isinstance(fecha, (date, datetime)):
             raise TypeError("La fecha debe ser de tipo date o datetime.")
 
-        raise NotImplementedError(
-            "La consulta de ventas debe conectarse con el "
-            "ControladorAdministracion."
-        )
+        if controlador is None or not callable(
+            getattr(controlador, "ventas_diarias", None)
+        ):
+            raise TypeError("Se necesita un controlador de administración válido.")
 
-    # Consultar los vuelos que están en servicio
-    def consultar_vuelos_en_servicio(self, fecha: date):
+        if isinstance(fecha, datetime):
+            fecha = fecha.date()
+
+        return controlador.ventas_diarias(fecha)
+
+    def consultar_vuelos_en_servicio(self, fecha: date, controlador):
         if not isinstance(fecha, (date, datetime)):
             raise TypeError("La fecha debe ser de tipo date o datetime.")
 
-        raise NotImplementedError(
-            "La consulta de vuelos debe conectarse con el "
-            "ControladorAdministracion."
-        )
+        if controlador is None or not callable(
+            getattr(controlador, "vuelos_en_servicio", None)
+        ):
+            raise TypeError("Se necesita un controlador de administración válido.")
+
+        if isinstance(fecha, datetime):
+            fecha = fecha.date()
+
+        return controlador.vuelos_en_servicio(fecha)

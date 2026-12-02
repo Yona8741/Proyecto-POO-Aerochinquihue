@@ -5,13 +5,13 @@ from modelo.estado_pago import EstadoPago
 
 
 class Pago:
-    """"" Un pago posee:
+    """ Un pago posee:
     - Código identificador.
     - Método de pago.
     - Monto en pesos chilenos.
     - Fecha de pago.
     - Estado del pago.
-    - Referencia opcional de la transacción.  """""
+    - Referencia opcional de la transacción.  """
     def __init__(
         self,
         codigo: str,

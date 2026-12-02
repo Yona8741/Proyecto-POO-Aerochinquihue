@@ -1,16 +1,11 @@
 from abc import ABC, abstractmethod
 
 class Empleado(ABC):
-    """
-    Clase base abstracta que representa a un empleado
-    de AeroChinquihue.
-
+    """Clase base abstracta que representa a un empleado  de AeroChinquihue.
     Los empleados poseen:
     - Código identificador.
     - Nombre.
-
-    Esta clase sirve como base para Asistente y Gerente.
-    """
+    Esta clase sirve como base """
 
     def __init__(
         self,
@@ -43,11 +38,6 @@ class Empleado(ABC):
 
     @abstractmethod
     def obtener_rol(self) -> str:
-        """
-        Devuelve el rol que desempeña el empleado.
-
-        Cada subclase debe implementar este método.
-        """
         pass
 
     def __str__(self) -> str:

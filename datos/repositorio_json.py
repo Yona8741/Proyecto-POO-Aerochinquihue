@@ -25,15 +25,30 @@ class RepositorioJSON:
         self,
         sistema: SistemaAeroChinquihue,
         pagos: list[Pago] | None = None,
-        ventas: list[Venta] | None = None
+        ventas: list[Venta] | None = None,
+        administracion: dict | None = None
     ) -> None:
-        """Guarda los datos disponibles del sistema en JSON."""
+        """Guarda los datos del sistema y los registros administrativos."""
 
         if not isinstance(sistema, SistemaAeroChinquihue):
             raise TypeError("Se necesita un SistemaAeroChinquihue.")
 
         pagos = pagos if pagos is not None else []
         ventas = ventas if ventas is not None else []
+        administracion = (
+            administracion if administracion is not None else {}
+        )
+
+        if not isinstance(pagos, list):
+            raise TypeError("Los pagos deben almacenarse en una lista.")
+
+        if not isinstance(ventas, list):
+            raise TypeError("Las ventas deben almacenarse en una lista.")
+
+        if not isinstance(administracion, dict):
+            raise TypeError(
+                "Los datos administrativos deben ser un diccionario."
+            )
 
         if not all(isinstance(pago, Pago) for pago in pagos):
             raise TypeError("La lista contiene pagos inválidos.")
@@ -62,7 +77,8 @@ class RepositorioJSON:
             "ventas": [
                 venta.to_dict()
                 for venta in ventas
-            ]
+            ],
+            "administracion": administracion
         }
 
         self.__ruta.parent.mkdir(parents=True, exist_ok=True)
@@ -102,7 +118,16 @@ class RepositorioJSON:
             raise ValueError("El contenido JSON debe ser un objeto.")
 
         if datos.get("version_esquema") != self.VERSION_ESQUEMA:
-            raise ValueError("La versión del archivo JSON no es compatible.")
+            raise ValueError(
+                "La versión del archivo JSON no es compatible."
+            )
+
+        administracion = datos.get("administracion", {})
+
+        if not isinstance(administracion, dict):
+            raise ValueError(
+                "Los datos administrativos del JSON no son válidos."
+            )
 
         pagos = [
             Pago.from_dict(item)
@@ -114,10 +139,9 @@ class RepositorioJSON:
             for item in datos.get("ventas", [])
         ]
 
-        # La reconstrucción completa del sistema queda pendiente
-        # de integrar los métodos from_dict de los demás modelos.
         return {
             "datos": datos,
             "pagos": pagos,
-            "ventas": ventas
+            "ventas": ventas,
+            "administracion": administracion
         }
