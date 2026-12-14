@@ -144,3 +144,4 @@ Integración de operaciones aéreas, clientes, reservas, encomiendas, pagos y ad
 - Contraste de formularios y diferenciación visual de acciones de registro y anulación.
 - La anulación comercial no cancela una reserva ni representa una devolución monetaria.
 - La suite del Avance 2 (161 pruebas) fue aprobada según la ejecución local informada por el equipo. Los nuevos casos de regresión deben ejecutarse antes de la entrega final.
+- Búsqueda del primer vuelo disponible para una encomienda según destino, fecha y peso. Se consideran vuelos programados o reprogramados desde la fecha indicada, ordenados por fecha y hora. La interfaz permite conservar la selección manual y muestra la fecha estimada de entrega en la tabla. La sugerencia no reserva capacidad; la confirmación vuelve a validarla.

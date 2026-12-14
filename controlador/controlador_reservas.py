@@ -1,4 +1,5 @@
-from decimal import Decimal
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from modelo.cliente import Cliente
@@ -61,6 +62,26 @@ class ControladorReservas:
         if self.__sistema is not None:
             return self.__sistema.consultar_vuelos()
         return list(self.__vuelos.values())
+
+    def buscar_vuelos_para_encomienda(self, destino: str, peso_kg: Decimal | int | float | str, desde: date | None = None) -> list[Vuelo]:
+        if not isinstance(destino, str) or not destino.strip():
+            raise ValueError("Debe indicar un destino.")
+        if isinstance(peso_kg, bool):
+            raise ValueError("El peso debe ser numérico y positivo.")
+        try:
+            peso = Decimal(str(peso_kg))
+        except InvalidOperation as error:
+            raise ValueError("El peso debe ser numérico y positivo.") from error
+        if not peso.is_finite() or peso <= 0:
+            raise ValueError("El peso debe ser numérico y positivo.")
+        if desde is None:
+            desde = date.today()
+        if not isinstance(desde, date) or isinstance(desde, datetime):
+            raise TypeError("La fecha de búsqueda debe ser de tipo date.")
+        vuelos = [vuelo for vuelo in self.listar_vuelos()
+                  if vuelo.destino.nombre.casefold() == destino.strip().casefold()
+                  and vuelo.fecha >= desde and vuelo.admite_encomienda(peso)]
+        return sorted(vuelos, key=lambda vuelo: (vuelo.fecha, vuelo.hora, vuelo.codigo))
 
     def listar_clientes(self) -> list[Cliente]:
         return self.__gestor.listar_clientes()

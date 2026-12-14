@@ -75,7 +75,13 @@ class VistaEncomiendas(QWidget):
 
         form.addRow("Código encomienda:", self.txt_codigo)
         form.addRow("Cliente remitente:", self.cmb_cliente)
-        form.addRow("Vuelo asignado:", self.cmb_vuelo)
+        selector_vuelo = QHBoxLayout()
+        selector_vuelo.addWidget(self.cmb_vuelo, 1)
+        self.btn_sugerir_vuelo = QPushButton("Buscar disponible")
+        self.btn_sugerir_vuelo.setToolTip("Busca el primer vuelo con capacidad para el peso indicado y el destino del vuelo seleccionado.")
+        self.btn_sugerir_vuelo.clicked.connect(self._buscar_vuelo_disponible)
+        selector_vuelo.addWidget(self.btn_sugerir_vuelo)
+        form.addRow("Vuelo asignado:", selector_vuelo)
         form.addRow("Peso:", self.spin_peso)
         form.addRow("Destinatario:", self.txt_destinatario)
         form.addRow("Tipo de bulto:", self.txt_tipo_bulto)
@@ -108,7 +114,7 @@ class VistaEncomiendas(QWidget):
         layout_acciones.addWidget(self.btn_ir_pago)
         layout_principal.addLayout(layout_acciones)
 
-        self.tabla = QTableWidget(0, 8)
+        self.tabla = QTableWidget(0, 9)
         self.tabla.setHorizontalHeaderLabels(
             [
                 "Código",
@@ -119,6 +125,7 @@ class VistaEncomiendas(QWidget):
                 "Tipo bulto",
                 "Estado",
                 "Precio CLP",
+                "Entrega estimada",
             ]
         )
         self.tabla.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -248,6 +255,8 @@ class VistaEncomiendas(QWidget):
                     else 0
                 )
 
+            entrega = item_res.get("fecha_entrega_estimada") if es_dict else getattr(item_res, "fecha_entrega_estimada", None)
+            entrega_txt = entrega.strftime("%d/%m/%Y") if hasattr(entrega, "strftime") else str(entrega or "-")
             valores = [
                 codigo,
                 cliente_txt,
@@ -257,12 +266,37 @@ class VistaEncomiendas(QWidget):
                 tipo_bulto,
                 estado_txt,
                 str(precio),
+                entrega_txt,
             ]
             for col, texto in enumerate(valores):
                 celda = QTableWidgetItem(texto)
                 if col in (3, 7):
                     celda.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 self.tabla.setItem(fila, col, celda)
+
+    def _buscar_vuelo_disponible(self) -> None:
+        if self._controlador_reservas is None:
+            return
+        vuelo = self._controlador_reservas.buscar_vuelo(self.cmb_vuelo.currentData())
+        if vuelo is None:
+            QMessageBox.warning(self, "Disponibilidad", "Seleccione un vuelo del destino solicitado.")
+            return
+        try:
+            candidatos = self._controlador_reservas.buscar_vuelos_para_encomienda(vuelo.destino.nombre, str(self.spin_peso.value()))
+            if not candidatos:
+                QMessageBox.warning(self, "Disponibilidad", "No hay vuelos con capacidad suficiente para ese destino y peso.")
+                return
+            codigo = candidatos[0].codigo
+            self._cargar_vuelos_combo()
+            indice = self.cmb_vuelo.findData(codigo)
+            if indice < 0:
+                QMessageBox.warning(self, "Disponibilidad", "El vuelo sugerido ya no está disponible.")
+                return
+            self.cmb_vuelo.setCurrentIndex(indice)
+            self._sugerir_entrega()
+            self._actualizar_cotizacion()
+        except (ValueError, TypeError) as error:
+            QMessageBox.warning(self, "Disponibilidad", str(error))
 
     def _sugerir_entrega(self) -> None:
         if self._controlador_reservas is None:
