@@ -154,3 +154,28 @@ def test_descuento_no_finito_rechazado():
         admin.aplicar_descuento_especial(reserva, Gerente("G-1", "Gerente"), float("nan"))
     assert admin.obtener_descuento_especial_autorizado("R-01") is None
     assert reserva.descuento_especial == Decimal("0")
+
+def test_gui_administracion_distingue_vuelos_y_ventas(qtbot):
+    from modelo.gerente import Gerente
+    from vista.vista_administracion import VistaAdministracion
+    from modelo.pago import Pago
+    from modelo.metodo_pago import MetodoPago
+    sistema, reservas, pagos, admin, vuelo = crear_contexto()
+    reservas.crear_reserva_pasaje("R-01", "11223344-5", vuelo.codigo, "1", True)
+    reserva = reservas.gestor.buscar_reserva("R-01")
+    pagos.cobrar_reserva(reserva, Pago("P-01", MetodoPago.EFECTIVO, reserva.calcular_total()))
+    vuelo.cambiar_estado(EstadoVuelo.EN_SERVICIO)
+    vista = VistaAdministracion(admin, Gerente("G-1", "Gerente"), reservas.gestor)
+    qtbot.addWidget(vista)
+    vista.boton_vuelos.click()
+    assert vista.tabla.rowCount() == 3
+    assert vista.tabla.horizontalHeaderItem(4).text() == "Disponibilidad"
+    assert not vista.boton_anular.isEnabled()
+    vista.boton_servicio.click()
+    assert vista.tabla.rowCount() == 1
+    assert vista.tabla.item(0, 1).text() == vuelo.codigo
+    vista.boton_total.click()
+    assert vista.tabla.rowCount() == 1
+    assert vista.tabla.horizontalHeaderItem(4).text() == "Monto"
+    assert vista.boton_anular.isEnabled()
+    assert vista.tabla.item(0, 0).text() == "Venta"

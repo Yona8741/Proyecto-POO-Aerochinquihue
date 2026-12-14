@@ -63,10 +63,13 @@ class VistaAdministracion(QWidget):
         self.boton_ventas = QPushButton("Consultar ventas")
         self.boton_total = QPushButton("Consultar total")
         self.boton_vuelos = QPushButton("Vuelos operativos")
+        self.boton_servicio = QPushButton("En servicio")
+        self.boton_servicio.setToolTip("Muestra exclusivamente los vuelos cuyo estado es EN_SERVICIO.")
 
         layout_botones.addWidget(self.boton_ventas)
         layout_botones.addWidget(self.boton_total)
         layout_botones.addWidget(self.boton_vuelos)
+        layout_botones.addWidget(self.boton_servicio)
 
         layout_principal.addLayout(layout_botones)
 
@@ -146,9 +149,9 @@ class VistaAdministracion(QWidget):
             self.consultar_total
         )
 
-        self.boton_vuelos.clicked.connect(
-            self.consultar_vuelos
-        )
+        self.boton_vuelos.clicked.connect(lambda: self.consultar_vuelos())
+        self.boton_servicio.clicked.connect(lambda: self.consultar_vuelos(solo_en_servicio=True))
+        self.selector_fecha.dateChanged.connect(self.consultar_ventas)
 
         self.boton_anular.clicked.connect(
             self.anular_venta
@@ -230,7 +233,9 @@ class VistaAdministracion(QWidget):
         try:
             fecha = self.__obtener_fecha()
             ventas = self.__controlador.ventas_diarias(fecha)
-
+            self.tabla.setHorizontalHeaderLabels(["Tipo", "Código", "Descripción", "Estado", "Monto"])
+            self.boton_anular.setEnabled(True)
+            self.tabla.clearSelection()
             self.tabla.setRowCount(0)
 
             for venta in ventas:
@@ -249,7 +254,7 @@ class VistaAdministracion(QWidget):
                 datos = [
                     "Venta",
                     venta.codigo,
-                    "Venta registrada",
+                    self.__controlador.obtener_motivo_anulacion(venta.codigo) if anulada else "Venta registrada",
                     estado,
                     f"${venta.obtener_monto():,}"
                 ]
@@ -262,7 +267,7 @@ class VistaAdministracion(QWidget):
                     )
 
             self.label_total.setText(
-                f"Ventas encontradas: {len(ventas)}"
+                f"Ventas encontradas: {len(ventas)} | Total vigente: ${self.__controlador.total_ventas_diarias(fecha):,}".replace(",", ".")
             )
 
         except Exception as error:
@@ -278,10 +283,11 @@ class VistaAdministracion(QWidget):
 
         try:
             fecha = self.__obtener_fecha()
+            self.consultar_ventas()
             total = self.__controlador.total_ventas_diarias(fecha)
 
             self.label_total.setText(
-                f"Total de ventas vigentes: ${total:,}"
+                f"Total de ventas vigentes: ${total:,}".replace(",", ".")
             )
 
         except Exception as error:
@@ -291,14 +297,17 @@ class VistaAdministracion(QWidget):
                 f"No se pudo calcular el total:\n{error}"
             )
 
-    def consultar_vuelos(self):
+    def consultar_vuelos(self, solo_en_servicio: bool = False):
         if not self.__validar_conexion():
             return
 
         try:
             fecha = self.__obtener_fecha()
-            vuelos = self.__controlador.vuelos_operativos(fecha)
-
+            vuelos = (self.__controlador.vuelos_en_servicio(fecha) if solo_en_servicio
+                      else self.__controlador.vuelos_operativos(fecha))
+            self.tabla.setHorizontalHeaderLabels(["Tipo", "Código", "Destino", "Estado", "Disponibilidad"])
+            self.boton_anular.setEnabled(False)
+            self.tabla.clearSelection()
             self.tabla.setRowCount(0)
 
             for vuelo in vuelos:
@@ -321,7 +330,7 @@ class VistaAdministracion(QWidget):
                     )
 
             self.label_total.setText(
-                f"Vuelos operativos: {len(vuelos)}"
+                f"Vuelos en servicio: {len(vuelos)}" if solo_en_servicio else f"Vuelos operativos: {len(vuelos)}"
             )
 
         except Exception as error:
@@ -389,7 +398,7 @@ class VistaAdministracion(QWidget):
         confirmacion = QMessageBox.question(
             self,
             "Confirmar anulación",
-            f"¿Deseas anular la venta {codigo}?",
+            f"¿Deseas anular la venta {codigo}?\nLa reserva no se cancela y no se realiza una devolución de dinero.",
             QMessageBox.StandardButton.Yes |
             QMessageBox.StandardButton.No
         )
