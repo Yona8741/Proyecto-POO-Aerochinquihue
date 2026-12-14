@@ -179,3 +179,34 @@ def test_gui_administracion_distingue_vuelos_y_ventas(qtbot):
     assert vista.tabla.horizontalHeaderItem(4).text() == "Monto"
     assert vista.boton_anular.isEnabled()
     assert vista.tabla.item(0, 0).text() == "Venta"
+
+def test_rechazar_enlaces_comerciales_invalidos():
+    sistema, reservas, pagos, admin, vuelo = crear_contexto()
+    with pytest.raises(ValueError):
+        pagos.restaurar_registros([], [], {"pagos": {"R-01": "P-INEXISTENTE"}}, reservas.gestor)
+    with pytest.raises(ValueError):
+        pagos.restaurar_registros([], [], {"ventas": []}, reservas.gestor)
+    assert pagos.listar_pagos() == []
+    assert pagos.listar_ventas() == []
+
+def test_rechazar_vuelo_cancelado_con_reserva_activa(tmp_path):
+    sistema, reservas, pagos, admin, vuelo = crear_contexto()
+    reservas.crear_reserva_pasaje("R-01", "11223344-5", vuelo.codigo, "1", True)
+    repo = RepositorioJSON(tmp_path / "registros.json")
+    repo.guardar(sistema, gestor=reservas.gestor)
+    resultado = repo.cargar()
+    resultado["datos"]["vuelos"][0]["estado"] = "CANCELADO"
+    with pytest.raises(ValueError):
+        repo.reconstruir_sistema(resultado)
+
+def test_rechazar_anulacion_sin_venta():
+    sistema, reservas, pagos, admin, vuelo = crear_contexto()
+    estado = admin.exportar_estado()
+    estado["ventas_anuladas"]["VEN-INEXISTENTE"] = {"motivo": "Prueba", "gerente": "G-1", "fecha_anulacion": "2026-12-14T10:00:00"}
+    with pytest.raises(ValueError):
+        admin.cargar_estado(estado)
+    assert admin.exportar_estado()["ventas_anuladas"] == {}
+
+def test_registro_vuelo_invalido():
+    sistema, reservas, pagos, admin, vuelo = crear_contexto()
+    assert sistema.registrar_vuelo(None) is False

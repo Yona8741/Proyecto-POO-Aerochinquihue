@@ -153,6 +153,8 @@ class ControladorPagos:
         }
 
     def restaurar_registros(self, pagos: list[Pago], ventas: list[Venta], enlaces: dict, gestor) -> None:
+        if not isinstance(enlaces, dict) or any(not isinstance(enlaces.get(clave, {}), dict) for clave in ("pagos", "ventas")):
+            raise ValueError("Las asociaciones comerciales no son válidas.")
         mapa_pagos = {p.codigo: p for p in pagos}
         mapa_ventas = {v.codigo: v for v in ventas}
         if len(mapa_pagos) != len(pagos) or len(mapa_ventas) != len(ventas):
@@ -161,14 +163,18 @@ class ControladorPagos:
         asociados_v = {}
         for codigo, identificador in enlaces.get("pagos", {}).items():
             reserva = gestor.buscar_reserva(codigo)
-            pago = mapa_pagos[identificador]
+            pago = mapa_pagos.get(identificador)
+            if pago is None:
+                raise ValueError("La asociación referencia un pago inexistente.")
             if reserva is None or reserva.estado != EstadoReserva.CONFIRMADA or not pago.esta_pagado() or pago.monto_clp != int(reserva.calcular_precio_final()):
                 raise ValueError("Pago asociado a una reserva inválida.")
             asociados_p[codigo] = pago
         for codigo, identificador in enlaces.get("ventas", {}).items():
             reserva = gestor.buscar_reserva(codigo)
-            venta = mapa_ventas[identificador]
-            if reserva is None or reserva.estado != EstadoReserva.CONFIRMADA or venta.monto_clp != int(reserva.calcular_precio_final()) or (venta.monto_clp > 0 and codigo not in asociados_p):
+            venta = mapa_ventas.get(identificador)
+            if venta is None:
+                raise ValueError("La asociación referencia una venta inexistente.")
+            if reserva is None or reserva.estado != EstadoReserva.CONFIRMADA or venta.monto_clp != int(reserva.calcular_precio_final()) or venta.exenta != (venta.monto_clp == 0) or (venta.monto_clp > 0 and codigo not in asociados_p):
                 raise ValueError("Venta asociada a una reserva inválida.")
             asociados_v[codigo] = venta
         if len(set(enlaces.get("pagos", {}).values())) != len(asociados_p) or len(set(enlaces.get("ventas", {}).values())) != len(asociados_v):

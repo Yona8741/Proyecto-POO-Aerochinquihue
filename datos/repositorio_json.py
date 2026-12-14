@@ -242,5 +242,8 @@ class RepositorioJSON:
                 reserva.restaurar_precio(Decimal(precio) if precio is not None else None,
                                          Decimal(descuento) if precio is not None and descuento is not None else None)
         for codigo, estado in estados.items():
-            sistema.buscar_vuelo(codigo).restaurar_estado(estado)
+            vuelo = sistema.buscar_vuelo(codigo)
+            if estado == EstadoVuelo.CANCELADO and any(reserva.estado != EstadoReserva.CANCELADA for reserva in vuelo.obtener_reservas()):
+                raise ValueError("Un vuelo cancelado contiene reservas activas.")
+            vuelo.restaurar_estado(estado)
         return sistema, gestor

@@ -148,3 +148,13 @@ Integración de operaciones aéreas, clientes, reservas, encomiendas, pagos y ad
 - Las vistas muestran los datos del registro seleccionado, el precio de la reserva y los asientos libres. Los filtros de reservas incluyen el nombre del cliente. Encomiendas valida el tipo de reserva antes de confirmar, cancelar o enviar a pago. Se rechazan descuentos no finitos.
 - Administración diferencia vuelos operativos y vuelos en servicio, muestra la disponibilidad con encabezados específicos y presenta el total vigente de ventas. La anulación se deshabilita en consultas de vuelos.
 - Guía de comprobación manual para la entrega: [docs/validacion_final.md](docs/validacion_final.md).
+- Validación de asociaciones y referencias durante la restauración de datos: pagos, ventas, anulaciones, descuentos y vuelos cancelados. Un archivo inconsistente no se sobrescribe al iniciar.
+
+## Entrega final
+- [Diagrama de clases y arquitectura](docs/diagrama_clases.md)
+- [Maquetas de interfaces](docs/maquetas.md)
+- [Borrador de informe final](docs/informe_avance3.md)
+- [Guion de exposición y demostración](docs/presentacion_final.md)
+- [Comprobación manual](docs/validacion_final.md)
+
+La rama de trabajo es `develop/avance3`. La entrega anterior se conserva en `feature/integracion-final-avance2`. La suite contiene 176 funciones de prueba según el recuento de la versión anterior y los 15 casos nuevos. La ejecución local y las capturas reales de la versión final siguen pendientes de confirmación.

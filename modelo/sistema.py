@@ -42,6 +42,8 @@ class SistemaAeroChinquihue:
                 return avion
         return None
     def registrar_vuelo(self, vuelo: Vuelo) -> bool:
+        if not isinstance(vuelo, Vuelo):
+            return False
         if vuelo.destino not in self.destinos:
             return False
         if vuelo.avion not in self.aviones:

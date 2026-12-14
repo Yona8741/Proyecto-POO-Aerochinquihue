@@ -1,6 +1,7 @@
 
 from datetime import date, datetime
 from math import isfinite
+from decimal import Decimal
 
 from modelo.gerente import Gerente
 from modelo.venta import Venta
@@ -370,6 +371,15 @@ class ControladorAdministracion:
                 "gerente": gerente
             }
 
+        if self.__controlador_pagos is not None:
+            codigos_ventas = {venta.codigo for venta in self.listar_ventas()}
+            if not set(anulaciones_restauradas).issubset(codigos_ventas):
+                raise ValueError("Existe una anulación sin venta asociada.")
+        if self.__gestor is not None:
+            for codigo, registro in descuentos_restaurados.items():
+                reserva = self.__gestor.buscar_reserva(codigo)
+                if reserva is None or reserva.descuento_especial * 100 != Decimal(str(registro["porcentaje"])):
+                    raise ValueError("Existe un descuento sin reserva asociada o con porcentaje inconsistente.")
         self.__ventas_anuladas = anulaciones_restauradas
         self.__descuentos_especiales = descuentos_restaurados
         self.__estado_emergencia = emergencia
