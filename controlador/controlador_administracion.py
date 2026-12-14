@@ -1,5 +1,6 @@
 
 from datetime import date, datetime
+from math import isfinite
 
 from modelo.gerente import Gerente
 from modelo.venta import Venta
@@ -355,6 +356,7 @@ class ControladorAdministracion:
             if (
                 isinstance(porcentaje, bool)
                 or not isinstance(porcentaje, (int, float))
+                or not isfinite(porcentaje)
                 or porcentaje <= 0
                 or porcentaje > 100
             ):

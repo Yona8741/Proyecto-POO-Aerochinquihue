@@ -27,6 +27,11 @@ class VistaEncomiendas(QWidget):
         self._controlador_vuelos = controlador_vuelos
         self._construir_ui()
         self.cmb_vuelo.currentIndexChanged.connect(self._sugerir_entrega)
+        self.cmb_vuelo.currentIndexChanged.connect(self._actualizar_cotizacion)
+        self.cmb_cliente.currentIndexChanged.connect(self._actualizar_cotizacion)
+        self.spin_peso.valueChanged.connect(self._actualizar_cotizacion)
+        self.date_entrega.dateChanged.connect(self._actualizar_cotizacion)
+        self.txt_codigo.textChanged.connect(self._actualizar_cotizacion)
         self.actualizar()
 
     def _construir_ui(self) -> None:
@@ -98,6 +103,8 @@ class VistaEncomiendas(QWidget):
         self.btn_limpiar = QPushButton("Limpiar")
         self.btn_ir_pago = QPushButton("Enviar a pago")
         self.btn_ir_pago.setEnabled(True)
+        self.btn_crear.setObjectName("accion_primaria")
+        self.btn_cancelar.setObjectName("accion_peligro")
 
         self.btn_cotizar.clicked.connect(self._on_cotizar)
         self.btn_crear.clicked.connect(self._on_crear)
@@ -132,6 +139,7 @@ class VistaEncomiendas(QWidget):
         self.tabla.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tabla.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tabla.setAlternatingRowColors(True)
+        self.tabla.verticalHeader().setVisible(False)
         self.tabla.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.tabla.cellClicked.connect(self._on_fila_seleccionada)
         layout_principal.addWidget(self.tabla)
@@ -165,6 +173,7 @@ class VistaEncomiendas(QWidget):
 
     def _cargar_vuelos_combo(self) -> None:
         actual = self.cmb_vuelo.currentData()
+        fecha_anterior = self.date_entrega.date()
         self.cmb_vuelo.clear()
         vuelos = []
         if self._controlador_vuelos is not None and hasattr(self._controlador_vuelos, "listar_vuelos"):
@@ -196,6 +205,8 @@ class VistaEncomiendas(QWidget):
             idx = self.cmb_vuelo.findData(actual)
             if idx >= 0:
                 self.cmb_vuelo.setCurrentIndex(idx)
+                if fecha_anterior >= self.date_entrega.minimumDate():
+                    self.date_entrega.setDate(fecha_anterior)
 
     def _cargar_encomiendas(self) -> None:
         self.tabla.setRowCount(0)
@@ -227,7 +238,7 @@ class VistaEncomiendas(QWidget):
                 item_res.get("rut_cliente", "") if es_dict else getattr(item_res, "cliente", None)
             )
             cliente_txt = (
-                str(cliente_obj)
+                f"{cliente_obj} - {item_res.get('nombre_cliente', '')}".strip(" -")
                 if es_dict
                 else f"{getattr(cliente_obj, 'rut', '')} - {getattr(cliente_obj, 'nombre', '')}".strip(" -")
             )
@@ -310,6 +321,13 @@ class VistaEncomiendas(QWidget):
     def _actualizar_cotizacion(self) -> None:
         codigo_vuelo = self.cmb_vuelo.currentData()
         rut_cliente = self.cmb_cliente.currentData()
+        reserva = self._controlador_reservas.gestor.buscar_reserva(self.txt_codigo.text()) if self._controlador_reservas is not None else None
+        if reserva is not None:
+            if not hasattr(reserva, "peso_kg"):
+                self.lbl_cotizacion.setText("El código corresponde a un pasaje, no a una encomienda.")
+            else:
+                self.lbl_cotizacion.setText(f"Precio de encomienda {reserva.codigo}: ${reserva.calcular_precio_final()} ({reserva.estado.value})")
+            return
         if not codigo_vuelo or not rut_cliente or self._controlador_reservas is None:
             self.lbl_cotizacion.setText("Cotización estimada: $0")
             return
@@ -377,12 +395,18 @@ class VistaEncomiendas(QWidget):
         except (ValueError, TypeError) as exc:
             QMessageBox.warning(self, "Validación", str(exc))
 
+    def _validar_codigo_encomienda(self, codigo: str) -> None:
+        reserva = self._controlador_reservas.gestor.buscar_reserva(codigo)
+        if reserva is None or not hasattr(reserva, "peso_kg"):
+            raise ValueError("Seleccione un código de encomienda registrado.")
+
     def _on_confirmar(self) -> None:
         codigo = self.txt_codigo.text().strip()
         if not codigo or self._controlador_reservas is None:
             QMessageBox.warning(self, "Validación", "Selecciona o ingresa un código de encomienda.")
             return
         try:
+            self._validar_codigo_encomienda(codigo)
             self._controlador_reservas.confirmar_reserva(codigo)
             QMessageBox.information(self, "Éxito", "Encomienda confirmada.")
             self.actualizar()
@@ -395,6 +419,7 @@ class VistaEncomiendas(QWidget):
             QMessageBox.warning(self, "Validación", "Selecciona o ingresa un código de encomienda.")
             return
         try:
+            self._validar_codigo_encomienda(codigo)
             self._controlador_reservas.cancelar_reserva(codigo)
             QMessageBox.information(self, "Éxito", "Encomienda cancelada y carga liberada.")
             self.actualizar()
@@ -406,7 +431,13 @@ class VistaEncomiendas(QWidget):
         if not codigo:
             QMessageBox.warning(self, "Validación", "Selecciona una encomienda para enviar a pago.")
             return
-        self.solicitar_pago.emit(codigo)
+        if self._controlador_reservas is None:
+            return
+        try:
+            self._validar_codigo_encomienda(codigo)
+            self.solicitar_pago.emit(codigo)
+        except ValueError as error:
+            QMessageBox.warning(self, "Validación", str(error))
 
     def _on_limpiar(self) -> None:
         self.txt_codigo.clear()
@@ -418,18 +449,22 @@ class VistaEncomiendas(QWidget):
         self.actualizar()
 
     def _on_fila_seleccionada(self, fila: int, _columna: int) -> None:
-        item_codigo = self.tabla.item(fila, 0)
-        item_peso = self.tabla.item(fila, 3)
-        item_destinatario = self.tabla.item(fila, 4)
-        item_tipo = self.tabla.item(fila, 5)
-        if item_codigo:
-            self.txt_codigo.setText(item_codigo.text())
-        if item_peso:
-            try:
-                self.spin_peso.setValue(float(item_peso.text()))
-            except ValueError:
-                pass
-        if item_destinatario:
-            self.txt_destinatario.setText(item_destinatario.text())
-        if item_tipo:
-            self.txt_tipo_bulto.setText(item_tipo.text())
+        item = self.tabla.item(fila, 0)
+        if item is None or self._controlador_reservas is None:
+            return
+        reserva = self._controlador_reservas.gestor.buscar_reserva(item.text())
+        if reserva is None or not hasattr(reserva, "peso_kg"):
+            return
+        self.txt_codigo.setText(reserva.codigo)
+        self.cmb_cliente.setCurrentIndex(self.cmb_cliente.findData(reserva.cliente.rut))
+        self.cmb_vuelo.setCurrentIndex(self.cmb_vuelo.findData(reserva.vuelo.codigo))
+        self.spin_peso.setValue(float(reserva.peso_kg))
+        self.txt_destinatario.setText(reserva.destinatario)
+        self.txt_tipo_bulto.setText(reserva.tipo_bulto)
+        self.txt_observacion.setText(reserva.observacion)
+        if reserva.fecha_entrega_estimada is not None:
+            fecha = QDate(reserva.fecha_entrega_estimada.year, reserva.fecha_entrega_estimada.month, reserva.fecha_entrega_estimada.day)
+            if fecha < self.date_entrega.minimumDate():
+                self.date_entrega.setMinimumDate(fecha)
+            self.date_entrega.setDate(fecha)
+        self._actualizar_cotizacion()

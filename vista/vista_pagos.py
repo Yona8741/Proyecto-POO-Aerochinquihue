@@ -129,9 +129,11 @@ class VistaPagos(QWidget):
         reserva = self.__controlador_reservas.gestor.buscar_reserva(self.input_reserva.text()) if self.__controlador_reservas else None
         if reserva is None:
             self.input_monto.clear()
+            self.input_codigo.clear()
             return
         self.input_monto.setText(str(reserva.calcular_total()))
-        self.input_codigo.setText(f"PAG-{reserva.codigo}")
+        pago = self.__controlador.buscar_pago_reserva(reserva.codigo) if self.__controlador is not None else None
+        self.input_codigo.setText(pago.codigo if pago is not None else f"PAG-{reserva.codigo}")
 
     def registrar_pago(self):
         if self.__controlador is None or self.__controlador_reservas is None:

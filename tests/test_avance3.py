@@ -88,3 +88,69 @@ def test_gui_sugiere_vuelo_y_muestra_entrega(qtbot):
     assert vista.cmb_vuelo.currentData() == siguiente.codigo
     assert vista.date_entrega.date().toPython() == siguiente.fecha
     assert vista.tabla.item(0, 8).text() == vuelo.fecha.strftime("%d/%m/%Y")
+
+def test_gui_seleccion_pasaje_y_asientos(qtbot):
+    from controlador.controlador_vuelos import ControladorVuelos
+    from vista.vista_reservas import VistaReservas
+    sistema, reservas, pagos, admin, vuelo = crear_contexto()
+    otro_vuelo = sistema.vuelos[1]
+    reservas.registrar_cliente("12345678-9", "Luis Pérez")
+    reservas.crear_reserva_pasaje("R-02", "12345678-9", otro_vuelo.codigo, "2", True)
+    vista = VistaReservas(reservas, ControladorVuelos(sistema))
+    qtbot.addWidget(vista)
+    vista._on_fila_seleccionada(0, 0)
+    assert vista.cmb_cliente.currentData() == "12345678-9"
+    assert vista.cmb_vuelo.currentData() == otro_vuelo.codigo
+    assert vista.txt_asiento.text() == "2"
+    assert "2" not in vista.lbl_asientos.text().split(", ")
+    assert "R-02" in vista.lbl_cotizacion.text()
+    vista.txt_buscar.setText("Luis")
+    vista._on_filtrar()
+    assert vista.tabla.rowCount() == 1
+
+def test_gui_seleccion_encomienda_completa(qtbot):
+    from controlador.controlador_vuelos import ControladorVuelos
+    from vista.vista_encomiendas import VistaEncomiendas
+    sistema, reservas, pagos, admin, vuelo = crear_contexto()
+    otro_vuelo = sistema.vuelos[1]
+    reservas.registrar_cliente("12345678-9", "Luis Pérez")
+    entrega = otro_vuelo.fecha + timedelta(days=2)
+    reservas.crear_reserva_encomienda("E-02", "12345678-9", otro_vuelo.codigo, "3.5", "Luis", "Caja", "Frágil", entrega)
+    vista = VistaEncomiendas(reservas, ControladorVuelos(sistema))
+    qtbot.addWidget(vista)
+    vista._on_fila_seleccionada(0, 0)
+    assert vista.cmb_cliente.currentData() == "12345678-9"
+    assert vista.cmb_vuelo.currentData() == otro_vuelo.codigo
+    assert vista.spin_peso.value() == 3.5
+    assert vista.txt_observacion.text() == "Frágil"
+    assert vista.date_entrega.date().toPython() == entrega
+    vista.actualizar()
+    assert vista.date_entrega.date().toPython() == entrega
+    assert "E-02" in vista.lbl_cotizacion.text()
+
+def test_encomiendas_no_operan_sobre_pasajes(qtbot, monkeypatch):
+    from controlador.controlador_vuelos import ControladorVuelos
+    from vista.vista_encomiendas import VistaEncomiendas
+    from PySide6.QtWidgets import QMessageBox
+    sistema, reservas, pagos, admin, vuelo = crear_contexto()
+    reservas.crear_reserva_pasaje("R-01", "11223344-5", vuelo.codigo, "1")
+    vista = VistaEncomiendas(reservas, ControladorVuelos(sistema))
+    qtbot.addWidget(vista)
+    avisos = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: avisos.append(args[2]))
+    vista.txt_codigo.setText("R-01")
+    vista.btn_confirmar.click()
+    vista.btn_cancelar.click()
+    vista.btn_ir_pago.click()
+    assert len(avisos) == 3
+    assert reservas.gestor.buscar_reserva("R-01").estado == EstadoReserva.PENDIENTE
+
+def test_descuento_no_finito_rechazado():
+    from modelo.gerente import Gerente
+    sistema, reservas, pagos, admin, vuelo = crear_contexto()
+    reservas.crear_reserva_pasaje("R-01", "11223344-5", vuelo.codigo, "1")
+    reserva = reservas.gestor.buscar_reserva("R-01")
+    with pytest.raises(ValueError):
+        admin.aplicar_descuento_especial(reserva, Gerente("G-1", "Gerente"), float("nan"))
+    assert admin.obtener_descuento_especial_autorizado("R-01") is None
+    assert reserva.descuento_especial == Decimal("0")

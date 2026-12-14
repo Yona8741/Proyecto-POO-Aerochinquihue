@@ -1,5 +1,6 @@
 
 from datetime import date, datetime
+from math import isfinite
 
 from modelo.empleado import Empleado
 
@@ -36,7 +37,7 @@ class Gerente(Empleado):
         if isinstance(porcentaje, bool) or not isinstance(porcentaje, (int, float)):
             raise TypeError("El porcentaje debe ser un número.")
 
-        if porcentaje <= 0 or porcentaje > 100:
+        if not isfinite(porcentaje) or porcentaje <= 0 or porcentaje > 100:
             raise ValueError("El descuento debe ser mayor que 0 y no superar el 100%.")
 
         return True

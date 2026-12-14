@@ -24,6 +24,10 @@ class VistaReservas(QWidget):
         self._controlador_reservas = controlador_reservas
         self._controlador_vuelos = controlador_vuelos
         self._construir_ui()
+        self.cmb_cliente.currentIndexChanged.connect(self._actualizar_cotizacion_rapida)
+        self.cmb_vuelo.currentIndexChanged.connect(self._actualizar_cotizacion_rapida)
+        self.txt_asiento.textChanged.connect(self._actualizar_cotizacion_rapida)
+        self.txt_codigo.textChanged.connect(self._actualizar_cotizacion_rapida)
         self.actualizar()
 
     def _construir_ui(self) -> None:
@@ -43,7 +47,7 @@ class VistaReservas(QWidget):
 
         layout_filtro = QHBoxLayout()
         self.txt_buscar = QLineEdit()
-        self.txt_buscar.setPlaceholderText("Buscar por código, RUT o vuelo...")
+        self.txt_buscar.setPlaceholderText("Buscar por código, cliente o vuelo...")
 
         self.cmb_estado = QComboBox()
         self.cmb_estado.addItem("Todos", None)
@@ -79,6 +83,9 @@ class VistaReservas(QWidget):
         form.addRow("Cliente:", self.cmb_cliente)
         form.addRow("Vuelo:", self.cmb_vuelo)
         form.addRow("Asiento:", self.txt_asiento)
+        self.lbl_asientos = QLabel("Seleccione un vuelo.")
+        self.lbl_asientos.setWordWrap(True)
+        form.addRow("Asientos libres:", self.lbl_asientos)
         form.addRow("Cotización:", self.lbl_cotizacion)
         layout_principal.addLayout(form)
 
@@ -89,6 +96,8 @@ class VistaReservas(QWidget):
         self.btn_cancelar = QPushButton("Cancelar")
         self.btn_ir_pago = QPushButton("Enviar a pago")
         self.btn_ir_pago.setEnabled(True)
+        self.btn_crear.setObjectName("accion_primaria")
+        self.btn_cancelar.setObjectName("accion_peligro")
 
         self.btn_cotizar.clicked.connect(self._on_cotizar)
         self.btn_crear.clicked.connect(self._on_crear_reserva)
@@ -111,6 +120,7 @@ class VistaReservas(QWidget):
         self.tabla.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tabla.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tabla.setAlternatingRowColors(True)
+        self.tabla.verticalHeader().setVisible(False)
         self.tabla.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.tabla.cellClicked.connect(self._on_fila_seleccionada)
         layout_principal.addWidget(self.tabla)
@@ -118,7 +128,7 @@ class VistaReservas(QWidget):
     def actualizar(self) -> None:
         self._cargar_clientes_combo()
         self._cargar_vuelos_combo()
-        self._cargar_reservas(self._obtener_reservas())
+        self._on_filtrar()
         self._actualizar_cotizacion_rapida()
 
     def _cargar_clientes_combo(self) -> None:
@@ -201,7 +211,7 @@ class VistaReservas(QWidget):
             )
             cliente_obj = reserva.get("rut_cliente", "") if es_dict else getattr(reserva, "cliente", None)
             cliente_txt = (
-                str(cliente_obj)
+                f"{cliente_obj} - {reserva.get('nombre_cliente', '')}".strip(" -")
                 if es_dict
                 else f"{getattr(cliente_obj, 'rut', '')} - {getattr(cliente_obj, 'nombre', '')}".strip(" -")
             )
@@ -241,6 +251,13 @@ class VistaReservas(QWidget):
     def _actualizar_cotizacion_rapida(self) -> None:
         codigo_vuelo = self.cmb_vuelo.currentData()
         rut_cliente = self.cmb_cliente.currentData()
+        vuelo_actual = self._controlador_reservas.buscar_vuelo(codigo_vuelo) if self._controlador_reservas is not None else None
+        libres = [str(n) for n in range(1, vuelo_actual.avion.capacidad_pasajeros + 1) if vuelo_actual.asiento_disponible(str(n))] if vuelo_actual is not None else []
+        self.lbl_asientos.setText(", ".join(libres) if libres else ("Sin asientos disponibles" if vuelo_actual is not None else "Seleccione un vuelo."))
+        reserva = self._controlador_reservas.gestor.buscar_reserva(self.txt_codigo.text()) if self._controlador_reservas is not None else None
+        if reserva is not None:
+            self.lbl_cotizacion.setText(f"Precio de reserva {reserva.codigo}: ${reserva.calcular_precio_final()} ({reserva.estado.value})")
+            return
         if not codigo_vuelo or not rut_cliente or self._controlador_reservas is None:
             self.lbl_cotizacion.setText("Cotización estimada: $0")
             return
@@ -342,7 +359,7 @@ class VistaReservas(QWidget):
             codigo = str(reserva.get("codigo", "") if es_dict else getattr(reserva, "codigo", ""))
             cliente_obj = reserva.get("rut_cliente", "") if es_dict else getattr(reserva, "cliente", None)
             cliente_txt = (
-                str(cliente_obj)
+                f"{cliente_obj} {reserva.get('nombre_cliente', '')}"
                 if es_dict
                 else f"{getattr(cliente_obj, 'rut', '')} {getattr(cliente_obj, 'nombre', '')}"
             )
@@ -370,9 +387,14 @@ class VistaReservas(QWidget):
         self.actualizar()
 
     def _on_fila_seleccionada(self, fila: int, _columna: int) -> None:
-        item_codigo = self.tabla.item(fila, 0)
-        item_asiento = self.tabla.item(fila, 4)
-        if item_codigo:
-            self.txt_codigo.setText(item_codigo.text())
-        if item_asiento and "kg" not in item_asiento.text().lower():
-            self.txt_asiento.setText(item_asiento.text())
+        item = self.tabla.item(fila, 0)
+        if item is None or self._controlador_reservas is None:
+            return
+        reserva = self._controlador_reservas.gestor.buscar_reserva(item.text())
+        if reserva is None:
+            return
+        self.txt_codigo.setText(reserva.codigo)
+        self.cmb_cliente.setCurrentIndex(self.cmb_cliente.findData(reserva.cliente.rut))
+        self.cmb_vuelo.setCurrentIndex(self.cmb_vuelo.findData(reserva.vuelo.codigo))
+        self.txt_asiento.setText(getattr(reserva, "asiento", ""))
+        self._actualizar_cotizacion_rapida()
