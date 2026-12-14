@@ -123,6 +123,10 @@ class Vuelo:
         self.__fecha = fecha
         self.__hora = hora
         self.__estado = EstadoVuelo.REPROGRAMADO
+        from modelo.reserva_encomienda import ReservaEncomienda
+        for reserva in self.__reservas:
+            if isinstance(reserva, ReservaEncomienda):
+                reserva.ajustar_fecha_entrega()
     def cambiar_estado(self, estado: EstadoVuelo) -> None:
         from modelo.estado_reserva import EstadoReserva
         if not isinstance(estado, EstadoVuelo):

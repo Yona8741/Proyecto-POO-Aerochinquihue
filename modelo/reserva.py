@@ -138,6 +138,8 @@ class Reserva(ABC):
             raise ValueError("La reserva ya está cancelada.")
 
         if self.__estado == EstadoReserva.CONFIRMADA:
+            if not self.__vuelo.acepta_reservas():
+                raise ValueError("No se puede cancelar una reserva confirmada después de iniciar el vuelo.")
             self._liberar_capacidad()
 
         self.__estado = EstadoReserva.CANCELADA

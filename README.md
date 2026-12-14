@@ -137,3 +137,10 @@ Integración de operaciones aéreas, clientes, reservas, encomiendas, pagos y ad
 ### Verificación pendiente
 - Ejecutar la suite completa y probar el flujo gráfico de principio a fin antes de fusionar.
 - Actualizar diagrama de clases, maquetas e informe para el Avance 3.
+
+## Avance 3: revisión de consistencia
+- Al reprogramar un vuelo, la entrega estimada de las encomiendas activas no puede quedar antes de la nueva fecha del vuelo. Las fechas posteriores y las reservas canceladas se conservan.
+- No se permite cancelar una reserva confirmada una vez iniciado o finalizado el vuelo.
+- Contraste de formularios y diferenciación visual de acciones de registro y anulación.
+- La anulación comercial no cancela una reserva ni representa una devolución monetaria.
+- La suite del Avance 2 (161 pruebas) fue aprobada según la ejecución local informada por el equipo. Los nuevos casos de regresión deben ejecutarse antes de la entrega final.

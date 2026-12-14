@@ -76,6 +76,10 @@ class VistaAdministracion(QWidget):
         self.boton_anular = QPushButton("Anular venta seleccionada")
         self.boton_emergencia = QPushButton("Activar emergencia")
         self.boton_descuento = QPushButton("Autorizar descuento")
+        self.boton_ventas.setObjectName("accion_primaria")
+        self.boton_anular.setObjectName("accion_peligro")
+        self.boton_anular.setToolTip("Anula el registro comercial; no cancela la reserva ni devuelve dinero.")
+        self.boton_descuento.setObjectName("accion_primaria")
         self.boton_descuento.clicked.connect(self.autorizar_descuento)
 
         layout_administracion.addWidget(self.boton_anular)
@@ -101,6 +105,8 @@ class VistaAdministracion(QWidget):
 
         # Tabla
         self.tabla = QTableWidget()
+        self.tabla.setAlternatingRowColors(True)
+        self.tabla.verticalHeader().setVisible(False)
 
         self.tabla.setColumnCount(5)
         self.tabla.setHorizontalHeaderLabels([

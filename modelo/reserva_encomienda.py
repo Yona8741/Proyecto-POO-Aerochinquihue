@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 
 from modelo.cliente import Cliente
 from modelo.reserva import Reserva
+from modelo.estado_reserva import EstadoReserva
 from modelo.vuelo import Vuelo
 
 
@@ -70,6 +71,12 @@ class ReservaEncomienda(Reserva):
     @property
     def fecha_entrega_estimada(self) -> date | None:
         return self.__fecha_entrega_estimada
+
+    def ajustar_fecha_entrega(self) -> None:
+        if self.estado == EstadoReserva.CANCELADA:
+            return
+        if self.__fecha_entrega_estimada is None or self.__fecha_entrega_estimada < self.vuelo.fecha:
+            self.__fecha_entrega_estimada = self.vuelo.fecha
 
     def calcular_precio_base(self) -> Decimal:
         destino = self.vuelo.destino

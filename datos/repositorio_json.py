@@ -230,6 +230,8 @@ class RepositorioJSON:
             reserva.establecer_emergencia(item.get("estado_emergencia", False))
             reserva.establecer_descuento_especial(Decimal(item.get("descuento_especial", "0")) * 100)
             estado = EstadoReserva[item["estado"]]
+            if isinstance(reserva, ReservaEncomienda) and estado != EstadoReserva.CANCELADA:
+                reserva.ajustar_fecha_entrega()
             if estado == EstadoReserva.CONFIRMADA:
                 reserva.confirmar()
             elif estado == EstadoReserva.CANCELADA:

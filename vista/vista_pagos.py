@@ -81,6 +81,7 @@ class VistaPagos(QWidget):
         layout_principal.addLayout(formulario)
 
         self.boton_registrar = QPushButton("Registrar pago")
+        self.boton_registrar.setObjectName("accion_primaria")
         layout_principal.addWidget(self.boton_registrar)
 
         subtitulo = QLabel("Pagos registrados")
