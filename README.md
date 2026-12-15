@@ -10,8 +10,6 @@ Sistema de gestión de operaciones aéreas AeroChinquihue, desarrollado para la 
 ## Tecnologías utilizadas
 - Python 3.12
 - PySide6
-- Pytest
-- Pytest-Qt
 - Qt Style Sheets (QSS)
 - Git y GitHub
 
@@ -22,6 +20,10 @@ El proyecto utiliza la arquitectura Modelo-Vista-Controlador (MVC).
 - Vista: interfaces gráficas e interacción con el usuario.
 - Controlador: comunicación entre el modelo y la vista.
 - Datos: inicialización de los datos del sistema.
-- Tests: pruebas automatizadas del funcionamiento.
 
+## Ejecución
 
+```powershell
+python -m pip install -r requirements.txt
+python main.py
+```
